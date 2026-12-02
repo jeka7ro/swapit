@@ -1,3 +1,11 @@
+## [2026-12-02] — Vizibilitate Restaurată Google/Apple + Implementare Completă Sign in with Apple JS & JWKS RS256 (`?v=133`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Eliminate atributele `style="display:none"` și funcția `syncSocialOAuthButtonsVisibility()` astfel încât butoanele **Continue with Google** și **Continue with Apple** să fie vizibile în toate formularele (`#authModal` & `#enrollSection`).
+  - Implementat complet **Sign in with Apple JS** (`appleid.auth.js`, `prepareAppleOAuthClient`, `startAppleRedirectFlow`, fragment `#id_token=...` în `checkGoogleOAuthReturnHash`) și endpoint-ul server-side `action: "apple_verify_token"` în `api/sync.js` (verificare criptografică RS256 a `id_token` cu cheile publice oficiale `https://appleid.apple.com/auth/keys` via `crypto.createPublicKey` + `upsertVerifiedSocialAccount`) și `dev_server.py`, plus expunere `APPLE_CLIENT_ID` din Vercel & Backoffice (`boAppleClientIdInput`). Actualizat cache-buster `?v=133`.
+- **Fișiere atinse**: `index.html`, `app.js`, `api/sync.js`, `dev_server.py`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)` + `Google & Apple RS256 JWKS seam test PASS`
+
 ## [2026-12-02] — Ascundere Butoane Google/Apple Neconfigurate & Eliminare Mesaje Interne către Vizitatori (`?v=132`)
 - **Autor**: Agent Paperclip
 - **Descriere modificare**:

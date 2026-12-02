@@ -3462,6 +3462,7 @@ function validateLiveAuthField(inputEl) {
 }
 let serverConfiguredGateways = {
   google: false,
+  apple: false,
   brevo: false,
   resend: false,
   textbee: false,
@@ -3539,6 +3540,7 @@ function getAuthGatewaysConfig() {
       const parsed = JSON.parse(raw);
       return {
         googleClientId: String(parsed.googleClientId || "").trim(),
+        appleClientId: String(parsed.appleClientId || "").trim(),
         brevoApiKey: String(parsed.brevoApiKey || "").trim(),
         brevoSenderEmail: String(parsed.brevoSenderEmail || "jeka7ro@gmail.com").trim(),
         resendApiKey: String(parsed.resendApiKey || "").trim(),
@@ -3557,6 +3559,7 @@ function getAuthGatewaysConfig() {
   } catch (err) { }
   return {
     googleClientId: String(window.GOOGLE_CLIENT_ID || "").trim(),
+    appleClientId: String(window.APPLE_CLIENT_ID || "").trim(),
     brevoApiKey: "",
     brevoSenderEmail: "jeka7ro@gmail.com",
     resendApiKey: "",
@@ -3579,6 +3582,7 @@ function saveAuthGatewaysConfig(e) {
   const rawStripeKey = String(document.getElementById("boStripeSecretKeyInput")?.value || "").trim();
   const cfg = {
     googleClientId: String(document.getElementById("boGoogleClientIdInput")?.value ?? prev.googleClientId).trim(),
+    appleClientId: String(document.getElementById("boAppleClientIdInput")?.value ?? prev.appleClientId).trim(),
     brevoApiKey: (rawBrevo && !rawBrevo.startsWith("•••")) ? rawBrevo : prev.brevoApiKey,
     brevoSenderEmail: String(document.getElementById("boBrevoSenderInput")?.value || prev.brevoSenderEmail || "jeka7ro@gmail.com").trim(),
     resendApiKey: String(document.getElementById("boResendApiKeyInput")?.value ?? prev.resendApiKey).trim(),
@@ -3599,11 +3603,13 @@ function saveAuthGatewaysConfig(e) {
   } else {
     serverConfiguredGateways.google = false;
   }
+  serverConfiguredGateways.apple = Boolean(cfg.appleClientId);
   if (cfg.brevoApiKey) serverConfiguredGateways.brevo = true;
   if (cfg.stripeSecretKey) serverConfiguredGateways.stripe = true;
   try {
     localStorage.setItem("ci4m_auth_gateways_v1", JSON.stringify(cfg));
     prepareGoogleOAuthClient();
+    prepareAppleOAuthClient();
   } catch (err) { }
   if (typeof pushCloudDatabaseSync === "function") {
     pushCloudDatabaseSync({ authGateways: cfg });
@@ -4105,6 +4111,7 @@ let verifyFailedAttempts = 0;
 function openAuthModal(mode = "register") {
   currentAuthMode = mode;
   prepareGoogleOAuthClient();
+  prepareAppleOAuthClient();
   document.getElementById("authModal").classList.add("open");
   document.body.classList.add("modal-open");
   switchAuthTab(mode);
@@ -4580,7 +4587,7 @@ function handleModalLogin(e) {
 }
 let cachedGoogleTokenClient = null;
 let cachedGoogleClientId = "";
-function applyVerifiedGoogleUserAccount(acc) {
+function applyVerifiedSocialUserAccount(acc, provider = "google") {
   if (!acc || !acc.email) return;
   const emailKey = String(acc.email).trim().toLowerCase();
   const existing = accountsDb[emailKey];
@@ -4596,7 +4603,7 @@ function applyVerifiedGoogleUserAccount(acc) {
     role: existing?.role || acc.role || "member",
     kycVerified: true,
     emailVerified: true,
-    authProvider: "google",
+    authProvider: provider,
     registeredAt: existing?.registeredAt || acc.registeredAt || new Date().toISOString().slice(0, 16).replace("T", " ")
   };
   activateUserAccount(merged);
@@ -4619,7 +4626,7 @@ async function completeGoogleTokenSignIn(accessToken, idToken = "") {
       if (apiResp && apiResp.ok) {
         const data = await apiResp.json();
         if (data && data.authenticated && data.account && data.account.email) {
-          applyVerifiedGoogleUserAccount(data.account);
+          applyVerifiedSocialUserAccount(data.account, "google");
           return true;
         }
       }
@@ -4631,10 +4638,10 @@ async function completeGoogleTokenSignIn(accessToken, idToken = "") {
           const profile = await uResp.json();
           const gEmail = String(profile.email || "").trim().toLowerCase();
           if (gEmail && profile.email_verified !== false) {
-            applyVerifiedGoogleUserAccount({
+            applyVerifiedSocialUserAccount({
               email: gEmail,
               name: String(profile.name || profile.given_name || gEmail.split("@")[0]).trim()
-            });
+            }, "google");
             return true;
           }
         }
@@ -4644,17 +4651,32 @@ async function completeGoogleTokenSignIn(accessToken, idToken = "") {
   showToast("! Google authentication failed. Please try again.");
   return false;
 }
-function syncSocialOAuthButtonsVisibility() {
-  const hasGoogleClient = Boolean(String(getAuthGatewaysConfig().googleClientId || "").trim());
-  document.querySelectorAll(".google-oauth-btn").forEach(btn => {
-    btn.style.display = hasGoogleClient ? "flex" : "none";
-  });
-  document.querySelectorAll(".apple-oauth-btn").forEach(btn => {
-    btn.style.display = "none";
-  });
+async function completeAppleTokenSignIn(idToken, fullName = "") {
+  if (!idToken) return false;
+  try {
+    if (typeof fetch === "function") {
+      const apiResp = await fetch("/api/sync", {
+        method: "POST",
+        headers: buildCloudSyncHeaders(),
+        body: JSON.stringify({
+          action: "apple_verify_token",
+          idToken,
+          name: fullName
+        })
+      });
+      if (apiResp && apiResp.ok) {
+        const data = await apiResp.json();
+        if (data && data.authenticated && data.account && data.account.email) {
+          applyVerifiedSocialUserAccount(data.account, "apple");
+          return true;
+        }
+      }
+    }
+  } catch (err) { }
+  showToast("! Apple authentication failed. Please try again.");
+  return false;
 }
 function prepareGoogleOAuthClient() {
-  syncSocialOAuthButtonsVisibility();
   const clientId = String(getAuthGatewaysConfig().googleClientId || "").trim();
   if (!clientId || !window.google?.accounts?.oauth2) return null;
   if (cachedGoogleTokenClient && cachedGoogleClientId === clientId) return cachedGoogleTokenClient;
@@ -4681,6 +4703,26 @@ function prepareGoogleOAuthClient() {
     return null;
   }
 }
+function prepareAppleOAuthClient() {
+  const appleClientId = String(getAuthGatewaysConfig().appleClientId || "").trim();
+  if (!appleClientId || !window.AppleID?.auth?.init) return false;
+  try {
+    const state = `a_${Math.random().toString(36).slice(2, 12)}_${Date.now()}`;
+    const nonce = `n_${Math.random().toString(36).slice(2, 14)}`;
+    try { sessionStorage.setItem("bartern_apple_oauth_state", state); } catch (err) { }
+    window.AppleID.auth.init({
+      clientId: appleClientId,
+      scope: "name email",
+      redirectURI: `${window.location.origin}/`,
+      state,
+      nonce,
+      usePopup: true
+    });
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
 function startGoogleRedirectFlow(clientId) {
   const cid = String(clientId || getAuthGatewaysConfig().googleClientId || "").trim();
   if (!cid) return;
@@ -4692,38 +4734,63 @@ function startGoogleRedirectFlow(clientId) {
   const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${encodeURIComponent("openid email profile")}&prompt=select_account&include_granted_scopes=true&state=${encodeURIComponent(oauthState)}`;
   window.location.assign(authUrl);
 }
+function startAppleRedirectFlow(clientId) {
+  const cid = String(clientId || getAuthGatewaysConfig().appleClientId || "").trim();
+  if (!cid) return;
+  const oauthState = `a_${Math.random().toString(36).slice(2, 12)}_${Date.now()}`;
+  const nonce = `n_${Math.random().toString(36).slice(2, 14)}`;
+  try { sessionStorage.setItem("bartern_apple_oauth_state", oauthState); } catch (err) { }
+  const redirectUri = `${window.location.origin}/`;
+  const authUrl = `https://appleid.apple.com/auth/authorize?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=id_token&response_mode=fragment&scope=name%20email&state=${encodeURIComponent(oauthState)}&nonce=${encodeURIComponent(nonce)}`;
+  window.location.assign(authUrl);
+}
 async function checkGoogleOAuthReturnHash() {
   const hash = String(window.location.hash || "");
-  if (!hash.includes("access_token=")) return;
+  if (!hash.includes("access_token=") && !hash.includes("id_token=")) return;
   const params = new URLSearchParams(hash.slice(1));
   const accessToken = params.get("access_token");
+  const idToken = params.get("id_token");
   const stateParam = String(params.get("state") || "");
-  let expectedState = "";
-  try {
-    expectedState = String(sessionStorage.getItem("bartern_google_oauth_state") || "");
-    sessionStorage.removeItem("bartern_google_oauth_state");
-  } catch (err) { }
   if (typeof window.history?.replaceState === "function") {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }
-  if (!accessToken) return;
-  if (expectedState && stateParam !== expectedState) {
-    showToast("! Invalid Google OAuth session state. Please try signing in again.");
+  if (accessToken) {
+    let expectedGoogleState = "";
+    try {
+      expectedGoogleState = String(sessionStorage.getItem("bartern_google_oauth_state") || "");
+      sessionStorage.removeItem("bartern_google_oauth_state");
+    } catch (err) { }
+    if (expectedGoogleState && stateParam !== expectedGoogleState) {
+      showToast("! Invalid Google OAuth session state. Please try signing in again.");
+      return;
+    }
+    await completeGoogleTokenSignIn(accessToken);
     return;
   }
-  await completeGoogleTokenSignIn(accessToken);
+  if (idToken) {
+    let expectedAppleState = "";
+    try {
+      expectedAppleState = String(sessionStorage.getItem("bartern_apple_oauth_state") || "");
+      sessionStorage.removeItem("bartern_apple_oauth_state");
+    } catch (err) { }
+    if (expectedAppleState && stateParam !== expectedAppleState) {
+      showToast("! Invalid Apple OAuth session state. Please try signing in again.");
+      return;
+    }
+    await completeAppleTokenSignIn(idToken);
+  }
 }
 function handleGoogleAuth() {
   const clientId = String(getAuthGatewaysConfig().googleClientId || "").trim();
   if (!clientId) {
     const missingMap = {
-      ro: "Autentificarea cu Google este momentan indisponibilă. Folosește adresa de email și parola.",
-      en: "Google Sign-In is currently unavailable. Please sign in with your email and password.",
-      de: "Google-Anmeldung ist derzeit nicht verfügbar. Bitte E-Mail und Passwort verwenden.",
-      fr: "La connexion Google est momentanément indisponible. Utilisez votre e-mail.",
-      it: "L'accesso con Google non è momentaneamente disponibile. Usa email e password.",
-      es: "El acceso con Google no está disponible por ahora. Usa correo y contraseña.",
-      ru: "Вход через Google временно недоступен. Используйте email и пароль."
+      ro: "! Lipsește GOOGLE_CLIENT_ID în setările Bartern (Vercel / Backoffice → Gateways).",
+      en: "! Missing GOOGLE_CLIENT_ID in Bartern settings (Vercel / Backoffice → Gateways).",
+      de: "! GOOGLE_CLIENT_ID fehlt in den Bartern-Einstellungen (Vercel / Backoffice).",
+      fr: "! GOOGLE_CLIENT_ID manquant dans les paramètres Bartern (Vercel / Backoffice).",
+      it: "! GOOGLE_CLIENT_ID mancante nelle impostazioni Bartern (Vercel / Backoffice).",
+      es: "! Falta GOOGLE_CLIENT_ID en la configuración de Bartern (Vercel / Backoffice).",
+      ru: "! Не задан GOOGLE_CLIENT_ID в настройках Bartern (Vercel / Backoffice)."
     };
     showToast(missingMap[currentLang] || missingMap.en);
     return;
@@ -4737,17 +4804,37 @@ function handleGoogleAuth() {
   }
   startGoogleRedirectFlow(clientId);
 }
-function handleAppleAuth() {
-  const appleMsgMap = {
-    ro: "! Apple Sign-In necesită Apple Services ID configurat. Folosește Google sau Email.",
-    en: "! Apple Sign-In requires an Apple Services ID. Please use Continue with Google or Email.",
-    de: "! Apple-Anmeldung erfordert eine Apple Services ID. Bitte Google oder E-Mail nutzen.",
-    fr: "! Apple Sign-In nécessite un Apple Services ID. Utilisez Google ou votre e-mail.",
-    it: "! Apple Sign-In richiede un Apple Services ID. Usa Google o la tua email.",
-    es: "! Apple Sign-In requiere un Apple Services ID. Usa Google o tu correo.",
-    ru: "! Для входа через Apple нужен Apple Services ID. Используйте Google или Email."
-  };
-  showToast(appleMsgMap[currentLang] || appleMsgMap.en);
+async function handleAppleAuth() {
+  const clientId = String(getAuthGatewaysConfig().appleClientId || "").trim();
+  if (!clientId) {
+    const missingMap = {
+      ro: "! Lipsește APPLE_CLIENT_ID (Apple Services ID) în setările Bartern (Vercel / Backoffice → Gateways).",
+      en: "! Missing APPLE_CLIENT_ID (Apple Services ID) in Bartern settings (Vercel / Backoffice → Gateways).",
+      de: "! APPLE_CLIENT_ID (Apple Services ID) fehlt in den Bartern-Einstellungen.",
+      fr: "! APPLE_CLIENT_ID (Apple Services ID) manquant dans les paramètres Bartern.",
+      it: "! APPLE_CLIENT_ID (Apple Services ID) mancante nelle impostazioni Bartern.",
+      es: "! Falta APPLE_CLIENT_ID (Apple Services ID) en la configuración de Bartern.",
+      ru: "! Не задан APPLE_CLIENT_ID (Apple Services ID) в настройках Bartern."
+    };
+    showToast(missingMap[currentLang] || missingMap.en);
+    return;
+  }
+  if (prepareAppleOAuthClient() && window.AppleID?.auth?.signIn) {
+    try {
+      const response = await window.AppleID.auth.signIn();
+      const idTok = String(response?.authorization?.id_token || "").trim();
+      const first = String(response?.user?.name?.firstName || "").trim();
+      const last = String(response?.user?.name?.lastName || "").trim();
+      const fullName = `${first} ${last}`.trim();
+      if (idTok) {
+        await completeAppleTokenSignIn(idTok, fullName);
+        return;
+      }
+    } catch (err) {
+      if (err && err.error === "popup_closed_by_user") return;
+    }
+  }
+  startAppleRedirectFlow(clientId);
 }
 function openWizardModal(stepOverride) {
   if (typeof stepOverride === "number" && stepOverride >= 1 && stepOverride <= 7) {
@@ -9359,6 +9446,7 @@ function applyMergedCloudState(remote) {
   }
   if (remote.authGateways && typeof remote.authGateways === "object") {
     if (remote.authGateways.googleClientId) serverConfiguredGateways.google = true;
+    if (remote.authGateways.appleClientId) serverConfiguredGateways.apple = true;
     if (remote.authGateways.brevoApiKey) serverConfiguredGateways.brevo = true;
     if (remote.authGateways.resendApiKey) serverConfiguredGateways.resend = true;
     if (remote.authGateways.textbeeKey) serverConfiguredGateways.textbee = true;
@@ -9375,6 +9463,7 @@ function applyMergedCloudState(remote) {
       });
       localStorage.setItem("ci4m_auth_gateways_v1", JSON.stringify(mergedGw));
       prepareGoogleOAuthClient();
+      prepareAppleOAuthClient();
     } catch (err) { }
   }
   if (Array.isArray(remote.userOffers)) {
@@ -10483,6 +10572,11 @@ function renderAdminModalContent() {
             <input type="text" id="boGoogleClientIdInput" placeholder="xxxx.apps.googleusercontent.com" value="${gwCfg.googleClientId.replace(/"/g, '&quot;')}" class="input-light" style="font-size:13px;" />
             <small style="display:block;margin-top:4px;font-size:11px;color:#64748b;">Allowed Origins / Redirect URIs: https://bartern.eu, https://www.bartern.eu, http://localhost:8090</small>
           </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Apple Services ID ${(gwCfg.appleClientId || serverConfiguredGateways.apple) ? '<span style="color:#15803d;font-weight:700;">● Active</span>' : '(Required for Apple Sign-In)'}</label>
+            <input type="text" id="boAppleClientIdInput" placeholder="eu.bartern.web" value="${(gwCfg.appleClientId || "").replace(/"/g, '&quot;')}" class="input-light" style="font-size:13px;" />
+            <small style="display:block;margin-top:4px;font-size:11px;color:#64748b;">Return URL: https://bartern.eu/</small>
+          </div>
           <button type="submit" class="bo-btn bo-btn-primary" style="height:42px;">Save Email Config</button>
         </form>
       </div>
@@ -10635,9 +10729,9 @@ function renderAdminModalContent() {
 document.addEventListener("DOMContentLoaded", () => {
   ensurePlatformAccountsAndTestRegistrations();
   initCloudSyncEngine();
-  syncSocialOAuthButtonsVisibility();
   checkGoogleOAuthReturnHash();
   prepareGoogleOAuthClient();
+  prepareAppleOAuthClient();
   checkStripeCheckoutReturnUrl();
   updateAdminHeaderButtonsVisibility();
   initLanguageDropdown();

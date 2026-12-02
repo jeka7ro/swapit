@@ -262,6 +262,9 @@ def sanitize_state_for_client(state):
     env_google_cid = (os.environ.get("GOOGLE_CLIENT_ID") or os.environ.get("NEXT_PUBLIC_GOOGLE_CLIENT_ID") or "").strip()
     if not safe_gw.get("googleClientId") and env_google_cid:
         safe_gw["googleClientId"] = env_google_cid
+    env_apple_cid = (os.environ.get("APPLE_CLIENT_ID") or os.environ.get("NEXT_PUBLIC_APPLE_CLIENT_ID") or "").strip()
+    if not safe_gw.get("appleClientId") and env_apple_cid:
+        safe_gw["appleClientId"] = env_apple_cid
     return {
         "version": state.get("version", 1),
         "updatedAt": state.get("updatedAt", datetime.now(timezone.utc).isoformat()),
@@ -688,6 +691,66 @@ class ChangeIt4MeHandler(SimpleHTTPRequestHandler):
                 write_db(current)
                 safe_acc = {k: v for k, v in merged_acc.items() if k != "password"}
                 body = json.dumps({"ok": True, "action": "google_verify_token", "authenticated": True, "account": safe_acc}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if isinstance(incoming, dict) and incoming.get("action") == "apple_verify_token":
+                id_tok = str(incoming.get("idToken") or "").strip()
+                raw_name = str(incoming.get("name") or "").strip()[:80]
+                saved_gw = current.get("authGateways") or {}
+                expected_cid = (
+                    str(saved_gw.get("appleClientId") or "")
+                    or os.environ.get("APPLE_CLIENT_ID", "")
+                    or os.environ.get("NEXT_PUBLIC_APPLE_CLIENT_ID", "")
+                ).strip()
+                profile_email = ""
+                verified_ok = False
+                if expected_cid and id_tok:
+                    try:
+                        parts = id_tok.split(".")
+                        if len(parts) == 3:
+                            pad_p = parts[1] + ("=" * ((4 - len(parts[1]) % 4) % 4))
+                            payload_json = json.loads(base64.urlsafe_b64decode(pad_p).decode("utf-8"))
+                            not_exp = float(payload_json.get("exp") or 0) > datetime.now(timezone.utc).timestamp()
+                            iss_ok = payload_json.get("iss") == "https://appleid.apple.com"
+                            aud_ok = payload_json.get("aud") == expected_cid
+                            ev_ok = payload_json.get("email_verified") in (True, "true")
+                            if not_exp and iss_ok and aud_ok and ev_ok and payload_json.get("email"):
+                                profile_email = str(payload_json.get("email")).strip().lower()
+                                verified_ok = True
+                    except Exception:
+                        verified_ok = False
+                if not verified_ok or not profile_email or profile_email in ("__proto__", "constructor", "prototype"):
+                    body = json.dumps({"ok": False, "action": "apple_verify_token", "authenticated": False, "error": "Invalid Apple ID token"}).encode("utf-8")
+                    self.send_response(401)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                accs = current.setdefault("accounts", {})
+                ex = accs.get(profile_email) if isinstance(accs.get(profile_email), dict) else {}
+                merged_acc = {
+                    **ex,
+                    "name": ex.get("name") or raw_name or profile_email.split("@")[0],
+                    "email": profile_email,
+                    "emailVerified": True,
+                    "kycVerified": True,
+                    "authProvider": "apple",
+                    "plan": ex.get("plan") or "starter",
+                    "freeSwaps": ex.get("freeSwaps") if isinstance(ex.get("freeSwaps"), (int, float)) else 10,
+                    "role": ex.get("role") or "member",
+                    "registeredAt": ex.get("registeredAt") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
+                }
+                accs[profile_email] = merged_acc
+                current["updatedAt"] = datetime.now(timezone.utc).isoformat()
+                write_db(current)
+                safe_acc = {k: v for k, v in merged_acc.items() if k != "password"}
+                body = json.dumps({"ok": True, "action": "apple_verify_token", "authenticated": True, "account": safe_acc}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))

@@ -80,6 +80,10 @@ function sanitizeStateForClient(state) {
   if (!safeGateways.googleClientId && envGoogleClientId) {
     safeGateways.googleClientId = envGoogleClientId;
   }
+  const envAppleClientId = String(process.env.APPLE_CLIENT_ID || process.env.NEXT_PUBLIC_APPLE_CLIENT_ID || "").trim();
+  if (!safeGateways.appleClientId && envAppleClientId) {
+    safeGateways.appleClientId = envAppleClientId;
+  }
   return {
     version: state.version || 1,
     updatedAt: state.updatedAt || new Date().toISOString(),
@@ -91,6 +95,28 @@ function sanitizeStateForClient(state) {
     deletedAccountEmails: Array.isArray(state.deletedAccountEmails) ? state.deletedAccountEmails : [],
     authGateways: safeGateways
   };
+}
+
+async function upsertVerifiedSocialAccount(req, currentState, profileEmail, profileName, provider) {
+  currentState.accounts = currentState.accounts || {};
+  const existing = currentState.accounts[profileEmail] || {};
+  const mergedAcc = {
+    ...existing,
+    name: existing.name || profileName || profileEmail.split("@")[0],
+    email: profileEmail,
+    emailVerified: true,
+    kycVerified: true,
+    authProvider: provider,
+    plan: existing.plan || "starter",
+    freeSwaps: typeof existing.freeSwaps === "number" ? existing.freeSwaps : 10,
+    role: existing.role || "member",
+    registeredAt: existing.registeredAt || new Date().toISOString().slice(0, 16).replace("T", " ")
+  };
+  currentState.accounts[profileEmail] = mergedAcc;
+  currentState.updatedAt = new Date().toISOString();
+  await writeKvState(req, currentState);
+  const { password, ...safeAcc } = mergedAcc;
+  return safeAcc;
 }
 
 function getEmptyState() {
@@ -836,30 +862,66 @@ module.exports = async function handler(req, res) {
         return res.end(JSON.stringify({ ok: false, action: "google_verify_token", authenticated: false, error: "Invalid Google OAuth token" }));
       }
 
-      currentState.accounts = currentState.accounts || {};
-      const existing = currentState.accounts[profileEmail] || {};
-      const mergedAcc = {
-        ...existing,
-        name: existing.name || profileName || profileEmail.split("@")[0],
-        email: profileEmail,
-        emailVerified: true,
-        kycVerified: true,
-        authProvider: "google",
-        plan: existing.plan || "starter",
-        freeSwaps: typeof existing.freeSwaps === "number" ? existing.freeSwaps : 10,
-        role: existing.role || "member",
-        registeredAt: existing.registeredAt || new Date().toISOString().slice(0, 16).replace("T", " ")
-      };
-      currentState.accounts[profileEmail] = mergedAcc;
-      currentState.updatedAt = new Date().toISOString();
-      await writeKvState(req, currentState);
-
-      const { password, ...safeAcc } = mergedAcc;
+      const safeAcc = await upsertVerifiedSocialAccount(req, currentState, profileEmail, profileName, "google");
       res.statusCode = 200;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       return res.end(JSON.stringify({
         ok: true,
         action: "google_verify_token",
+        authenticated: true,
+        account: safeAcc
+      }));
+    }
+
+    if (bodyObj && bodyObj.action === "apple_verify_token") {
+      const idToken = String(bodyObj.idToken || "").trim();
+      const rawName = String(bodyObj.name || "").trim().slice(0, 80);
+      const savedGw = currentState.authGateways || {};
+      const expectedClientId = String(
+        savedGw.appleClientId || process.env.APPLE_CLIENT_ID || process.env.NEXT_PUBLIC_APPLE_CLIENT_ID || ""
+      ).trim();
+
+      let profileEmail = "";
+      let verifiedOk = false;
+
+      if (expectedClientId && idToken && typeof fetch === "function") {
+        try {
+          const parts = idToken.split(".");
+          if (parts.length === 3) {
+            const headerJson = JSON.parse(Buffer.from(parts[0].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+            const payloadJson = JSON.parse(Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+            const keysResp = await fetch("https://appleid.apple.com/auth/keys");
+            const jwks = keysResp.ok ? await keysResp.json() : null;
+            const jwk = Array.isArray(jwks?.keys) ? jwks.keys.find(k => k.kid === headerJson?.kid) : null;
+            if (jwk && headerJson?.alg === "RS256" && typeof crypto.createPublicKey === "function") {
+              const pubKey = crypto.createPublicKey({ key: jwk, format: "jwk" });
+              const sigBuf = Buffer.from(parts[2].replace(/-/g, "+").replace(/_/g, "/"), "base64");
+              const sigValid = crypto.verify("RSA-SHA256", Buffer.from(`${parts[0]}.${parts[1]}`), pubKey, sigBuf);
+              const notExpired = Number(payloadJson?.exp || 0) * 1000 > Date.now();
+              const issOk = payloadJson?.iss === "https://appleid.apple.com";
+              const audOk = payloadJson?.aud === expectedClientId;
+              const evOk = payloadJson?.email_verified === true || payloadJson?.email_verified === "true";
+              if (sigValid && notExpired && issOk && audOk && evOk && payloadJson?.email) {
+                profileEmail = String(payloadJson.email).trim().toLowerCase();
+                verifiedOk = true;
+              }
+            }
+          }
+        } catch (err) { }
+      }
+
+      if (!verifiedOk || !profileEmail || ["__proto__", "constructor", "prototype"].includes(profileEmail)) {
+        res.statusCode = 401;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        return res.end(JSON.stringify({ ok: false, action: "apple_verify_token", authenticated: false, error: "Invalid Apple ID token" }));
+      }
+
+      const safeAcc = await upsertVerifiedSocialAccount(req, currentState, profileEmail, rawName, "apple");
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      return res.end(JSON.stringify({
+        ok: true,
+        action: "apple_verify_token",
         authenticated: true,
         account: safeAcc
       }));
