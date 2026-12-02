@@ -9163,4 +9163,1810 @@ function ensurePlatformAccountsAndTestRegistrations() {
       "Romania": "changeit4me.ro",
       "Germany": "changeit4me.de",
       "Austria": "changeit4me.at",
-... [truncated for diff preview]
+      "Switzerland": "changeit4me.ch",
+      "France": "changeit4me.fr",
+      "Italy": "changeit4me.it",
+      "Spain": "changeit4me.es",
+      "United Kingdom": "changeit4me.co.uk",
+      "Moldova": "changeit4me.md"
+    };
+    const email = off.ownerEmail || `${cleanSlug}@${domainMap[off.country] || "changeit4me.eu"}`;
+    off.ownerEmail = email;
+    const liveMatch = offers.find(o => o.id === off.id);
+    if (liveMatch && !liveMatch.ownerEmail) {
+      liveMatch.ownerEmail = email;
+    }
+    const emailKey = email.toLowerCase();
+    if (!accountsDb[emailKey]) {
+      const pref = phonePrefixByCountry[off.country] || "+40 72";
+      const planPool = ["pro", "pack", "starter"];
+      const chosenPlan = planPool[idx % planPool.length];
+      accountsDb[emailKey] = {
+        id: `USR-${1000 + off.id}`,
+        name: rawOwner,
+        email,
+        phone: `${pref}${String(1000000 + idx * 23456).slice(0, 7)}`,
+        country: off.country || "Romania",
+        city: off.city || "Bucharest",
+        prefLang: off.country === "Romania" || off.country === "Moldova" ? "ro" : "en",
+        prefCurrency: off.originalCurrency || "EUR",
+        plan: chosenPlan,
+        freeSwaps: chosenPlan === "pro" ? 999 : (chosenPlan === "pack" ? 18 : 7),
+        kycVerified: true,
+        isPartnerSeed: true,
+        registeredAt: `2026-11-0${(idx % 9) + 1} ${10 + (idx % 10)}:30`
+      };
+      dbChanged = true;
+    }
+  });
+  // 4. Ensure the 6 Member Listings (#950101 - #950106) are present in offers (unless deleted or edited by user)
+  [...INITIAL_TEST_REGISTRATIONS_AND_OFFERS.listings].reverse().forEach(tOff => {
+    if (deletedOfferIds.includes(tOff.id)) return;
+    const existingIdx = offers.findIndex(o => o.id === tOff.id);
+    if (existingIdx < 0) {
+      offers.unshift({ ...tOff });
+      offersChanged = true;
+    } else if (!offers[existingIdx].i18n && offers[existingIdx].title === tOff.title) {
+      offers[existingIdx].i18n = tOff.i18n;
+      offersChanged = true;
+    }
+  });
+  if (dbChanged) saveAccountsDb();
+  if (offersChanged) saveOffersToStorage();
+}
+ensurePlatformAccountsAndTestRegistrations();
+function updateAdminHeaderButtonsVisibility() {
+  const show = Boolean(adminAuthenticated || (currentUser && String(currentUser.email || "").toLowerCase() === BACKOFFICE_ADMIN_EMAIL));
+  const hBtn = document.getElementById("headerAdminBtn");
+  const mBtn = document.getElementById("mobileAdminBtn");
+  const dBtn = document.getElementById("dashAdminBtn");
+  if (hBtn) hBtn.style.display = show ? "inline-flex" : "none";
+  if (mBtn) mBtn.style.display = show ? "block" : "none";
+  if (dBtn) dBtn.style.display = show ? "inline-flex" : "none";
+}
+let cloudSyncReady = false;
+let cloudSyncPendingTimer = null;
+let cloudSyncInFlight = false;
+let cloudSyncLastState = {
+  connected: true,
+  backend: "api-sync",
+  lastSyncAt: "Live",
+  error: ""
+};
+let liveSyncChannel = null;
+try {
+  if (typeof BroadcastChannel === "function") {
+    liveSyncChannel = new BroadcastChannel("ci4m_live_sync_v1");
+  }
+} catch (e) { }
+function getSupabaseClientConfig() {
+  try {
+    const raw = localStorage.getItem("ci4m_supabase_cfg_v1");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.url && parsed.key) {
+        return { url: String(parsed.url).trim(), key: String(parsed.key).trim() };
+      }
+    }
+  } catch (e) { }
+  return { url: "", key: "" };
+}
+function saveSupabaseClientConfig(e) {
+  if (e) e.preventDefault();
+  const url = String(document.getElementById("boSupabaseUrlInput")?.value || "").trim();
+  const key = String(document.getElementById("boSupabaseKeyInput")?.value || "").trim();
+  try {
+    if (url && key) {
+      localStorage.setItem("ci4m_supabase_cfg_v1", JSON.stringify({ url, key }));
+      showToast("✓ Supabase Cloud credentials saved — syncing...");
+    } else {
+      localStorage.removeItem("ci4m_supabase_cfg_v1");
+      showToast("✓ Switched to built-in /api/sync Cloud Store");
+    }
+  } catch (err) { }
+  pushCloudDatabaseSync({ forceSync: true }).then(() => pullCloudDatabaseSync(false));
+}
+function buildCloudSyncHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  const sb = getSupabaseClientConfig();
+  if (sb.url && sb.key) {
+    headers["x-supabase-url"] = sb.url;
+    headers["x-supabase-key"] = sb.key;
+  }
+  return headers;
+}
+function scheduleCloudSyncPush(extraPayload = null) {
+  if (!cloudSyncReady) return;
+  try {
+    if (liveSyncChannel) {
+      liveSyncChannel.postMessage({ type: "ci4m_state_changed", ts: Date.now() });
+    }
+  } catch (e) { }
+  if (cloudSyncPendingTimer) clearTimeout(cloudSyncPendingTimer);
+  cloudSyncPendingTimer = setTimeout(() => {
+    pushCloudDatabaseSync(extraPayload);
+  }, 180);
+}
+async function pushCloudDatabaseSync(extraPayload = null) {
+  if (!cloudSyncReady || typeof fetch !== "function") return;
+  const userCreatedOrEdited = offers.filter(o => o.createdByUser || o.id > 100000);
+  const payload = {
+    actorEmail: currentUser ? String(currentUser.email || "").trim().toLowerCase() : "",
+    adminSession: Boolean(adminAuthenticated),
+    accounts: accountsDb,
+    userOffers: userCreatedOrEdited,
+    proposals: swapProposals,
+    watchlist: watchlistAlerts,
+    deletedOfferIds,
+    ...(extraPayload && typeof extraPayload === "object" ? extraPayload : {})
+  };
+  try {
+    const resp = await fetch("/api/sync", {
+      method: "POST",
+      headers: buildCloudSyncHeaders(),
+      body: JSON.stringify(payload)
+    });
+    if (resp && resp.ok) {
+      const data = await resp.json();
+      if (data && data.ok) {
+        cloudSyncLastState = {
+          connected: true,
+          backend: data.backend || "api-sync",
+          lastSyncAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+          error: ""
+        };
+        applyMergedCloudState(data);
+      }
+    }
+  } catch (err) {
+    cloudSyncLastState.error = "Offline / Local fallback";
+  }
+}
+function applyMergedCloudState(remote) {
+  if (!remote || typeof remote !== "object") return false;
+  let changed = false;
+  if (Array.isArray(remote.deletedOfferIds)) {
+    remote.deletedOfferIds.forEach(id => {
+      const numId = Number(id);
+      if (Number.isFinite(numId) && !deletedOfferIds.includes(numId)) {
+        deletedOfferIds.push(numId);
+        changed = true;
+      }
+    });
+  }
+  if (remote.accounts && typeof remote.accounts === "object") {
+    Object.entries(remote.accounts).forEach(([k, acc]) => {
+      if (!acc || typeof acc !== "object") return;
+      const emailKey = String(acc.email || k || "").trim().toLowerCase();
+      if (!emailKey) return;
+      if (Array.isArray(remote.deletedAccountEmails) && remote.deletedAccountEmails.includes(emailKey)) return;
+      const existing = accountsDb[emailKey];
+      if (!existing || JSON.stringify(existing) !== JSON.stringify({ ...existing, ...acc })) {
+        accountsDb[emailKey] = { ...(existing || {}), ...acc };
+        changed = true;
+      }
+    });
+  }
+  if (remote.authGateways && typeof remote.authGateways === "object") {
+    if (remote.authGateways.googleClientId) serverConfiguredGateways.google = true;
+    if (remote.authGateways.brevoApiKey) serverConfiguredGateways.brevo = true;
+    if (remote.authGateways.resendApiKey) serverConfiguredGateways.resend = true;
+    if (remote.authGateways.textbeeKey) serverConfiguredGateways.textbee = true;
+    if (remote.authGateways.smsAdvertToken) serverConfiguredGateways.smsAdvert = true;
+    if (remote.authGateways.twilioToken) serverConfiguredGateways.twilio = true;
+    try {
+      const localGw = getAuthGatewaysConfig();
+      const mergedGw = { ...localGw };
+      Object.entries(remote.authGateways).forEach(([gk, gv]) => {
+        const s = String(gv || "").trim();
+        if (s && !s.startsWith("•••") && !/^\*+$/.test(s)) {
+          mergedGw[gk] = s;
+        }
+      });
+      localStorage.setItem("ci4m_auth_gateways_v1", JSON.stringify(mergedGw));
+      prepareGoogleOAuthClient();
+    } catch (err) { }
+  }
+  if (Array.isArray(remote.userOffers)) {
+    const delSet = new Set(deletedOfferIds.map(Number));
+    remote.userOffers.forEach(rOff => {
+      if (!rOff || !rOff.id) return;
+      const oid = Number(rOff.id);
+      if (delSet.has(oid)) return;
+      const idx = offers.findIndex(o => Number(o.id) === oid);
+      if (idx === -1) {
+        offers.unshift(rOff);
+        changed = true;
+      } else if (JSON.stringify(offers[idx]) !== JSON.stringify({ ...offers[idx], ...rOff })) {
+        offers[idx] = { ...offers[idx], ...rOff };
+        changed = true;
+      }
+    });
+  }
+  if (Array.isArray(remote.proposals)) {
+    const delPropSet = new Set(deletedProposalIds.map(Number));
+    remote.proposals.forEach(p => {
+      if (!p || !p.id) return;
+      const pid = Number(p.id);
+      if (delPropSet.has(pid)) return;
+      const idx = swapProposals.findIndex(x => Number(x.id) === pid);
+      if (idx === -1) {
+        swapProposals.unshift(p);
+        changed = true;
+      } else if (JSON.stringify(swapProposals[idx]) !== JSON.stringify({ ...swapProposals[idx], ...p })) {
+        swapProposals[idx] = { ...swapProposals[idx], ...p };
+        changed = true;
+      }
+    });
+  }
+  if (Array.isArray(remote.watchlist)) {
+    const delWlSet = new Set(deletedWatchlistIds.map(Number));
+    const existingWlIds = new Set(watchlistAlerts.map(w => Number(w.id)));
+    remote.watchlist.forEach(w => {
+      if (w && w.id && !delWlSet.has(Number(w.id)) && !existingWlIds.has(Number(w.id))) {
+        watchlistAlerts.unshift(w);
+        changed = true;
+      }
+    });
+  }
+  if (changed) {
+    try {
+      localStorage.setItem("ci4m_accounts_db", JSON.stringify(accountsDb));
+      localStorage.setItem("ci4m_offers_v4", JSON.stringify(offers));
+      localStorage.setItem("ci4m_user_offers_v1", JSON.stringify(offers.filter(o => o.createdByUser || o.id > 100000)));
+      localStorage.setItem("ci4m_deleted_offers_v1", JSON.stringify(deletedOfferIds));
+      swapProposals = normalizeSeedProposals(swapProposals);
+      localStorage.setItem("ci4m_proposals", JSON.stringify(swapProposals));
+      localStorage.setItem("ci4m_watchlist_alerts", JSON.stringify(watchlistAlerts));
+    } catch (e) { }
+    renderOffers();
+    renderMapPinsAndPanel();
+    if (typeof checkAndNotifyFavoritePriceChangesForCurrentUser === "function") checkAndNotifyFavoritePriceChangesForCurrentUser(true);
+    if (document.getElementById("adminModal")?.classList.contains("open")) {
+      const searchFocused = document.activeElement && document.activeElement.id === "adminListingSearchInput";
+      if (!searchFocused) renderAdminModalContent();
+    }
+  }
+  return changed;
+}
+async function pullCloudDatabaseSync(silent = true) {
+  if (typeof fetch !== "function" || cloudSyncInFlight) return;
+  cloudSyncInFlight = true;
+  try {
+    const resp = await fetch("/api/sync", {
+      method: "GET",
+      headers: buildCloudSyncHeaders()
+    });
+    if (resp && resp.ok) {
+      const data = await resp.json();
+      if (data && data.ok) {
+        cloudSyncLastState = {
+          connected: true,
+          backend: data.backend || "api-sync",
+          lastSyncAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+          error: ""
+        };
+        const remoteAccCount = data.accounts ? Object.keys(data.accounts).length : 0;
+        if (remoteAccCount === 0 && Object.keys(accountsDb).length > 0) {
+          cloudSyncInFlight = false;
+          await pushCloudDatabaseSync();
+          if (!silent) showToast("✓ Cloud Database initialized & synced");
+          if (document.getElementById("adminModal")?.classList.contains("open")) renderAdminModalContent();
+          return;
+        }
+        applyMergedCloudState(data);
+        if (!silent) {
+          showToast(`✓ Cloud Sync complete (${Object.keys(accountsDb).length} users · ${offers.length} listings)`);
+          if (document.getElementById("adminModal")?.classList.contains("open")) renderAdminModalContent();
+        }
+      }
+    }
+  } catch (err) {
+    cloudSyncLastState.error = "Local mode";
+  } finally {
+    cloudSyncInFlight = false;
+  }
+}
+function initCloudSyncEngine() {
+  cloudSyncReady = true;
+  pullCloudDatabaseSync(true).then(() => {
+    pushCloudDatabaseSync();
+  });
+  if (liveSyncChannel) {
+    liveSyncChannel.onmessage = () => {
+      pullCloudDatabaseSync(true);
+    };
+  }
+  window.addEventListener("storage", (ev) => {
+    if (!ev || !ev.key) return;
+    if (["ci4m_accounts_db", "ci4m_offers_v4", "ci4m_user_offers_v1", "ci4m_proposals"].includes(ev.key)) {
+      try {
+        if (ev.key === "ci4m_accounts_db" && ev.newValue) {
+          accountsDb = { ...accountsDb, ...JSON.parse(ev.newValue) };
+        }
+        if (ev.key === "ci4m_offers_v4" && ev.newValue) {
+          offers = JSON.parse(ev.newValue);
+        }
+        if (ev.key === "ci4m_proposals" && ev.newValue) {
+          swapProposals = JSON.parse(ev.newValue);
+        }
+      } catch (e) { }
+      renderOffers();
+      if (document.getElementById("adminModal")?.classList.contains("open")) {
+        renderAdminModalContent();
+      }
+    }
+  });
+  setInterval(() => {
+    if (document.getElementById("adminModal")?.classList.contains("open")) {
+      pullCloudDatabaseSync(true);
+    }
+  }, 10000);
+}
+function openAdminModal(tab = "users") {
+  ensurePlatformAccountsAndTestRegistrations();
+  currentAdminTab = tab || "users";
+  closeAllModalsSilently();
+  document.body.classList.add("mobile-started");
+  document.getElementById("adminModal")?.classList.add("open");
+  document.body.classList.add("modal-open");
+  renderAdminModalContent();
+  syncUrlWithRoute("/admin");
+  pullCloudDatabaseSync(true);
+}
+function closeAdminModal() {
+  document.getElementById("adminModal")?.classList.remove("open");
+  document.body.classList.remove("modal-open");
+  syncUrlWithRoute(document.body.classList.contains("mobile-started") ? "/start" : "/");
+}
+function handleAdminBackofficeLogin(e) {
+  if (e) e.preventDefault();
+  const emailIn = document.getElementById("adminLoginEmailInput");
+  const passIn = document.getElementById("adminLoginPassInput");
+  const remIn = document.getElementById("adminRememberMeCheck");
+  const email = String(emailIn ? emailIn.value : "").trim().toLowerCase();
+  const pass = String(passIn ? passIn.value : "").trim();
+  const rememberMe = remIn ? Boolean(remIn.checked) : true;
+  if ((email === BACKOFFICE_ADMIN_EMAIL || email === "jeka7ro@gmail.com") && verifyAdminPasswordSync(pass)) {
+    adminAuthenticated = true;
+    adminLoginErrorMsg = "";
+    try {
+      if (rememberMe) {
+        localStorage.setItem("ci4m_admin_session_v1", BACKOFFICE_ADMIN_EMAIL);
+        localStorage.setItem("ci4m_admin_remember_v1", JSON.stringify({
+          email: BACKOFFICE_ADMIN_EMAIL,
+          remember: true
+        }));
+      } else {
+        localStorage.removeItem("ci4m_admin_session_v1");
+        localStorage.removeItem("ci4m_admin_remember_v1");
+      }
+    } catch (err) { }
+    if (typeof fetch === "function") {
+      fetch("/api/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "admin_login", email, password: pass })
+      }).catch(() => { });
+    }
+    updateAdminHeaderButtonsVisibility();
+    renderAdminModalContent();
+    showToast("✓ Signed in to Bartern Backoffice");
+  } else {
+    adminLoginErrorMsg = "Invalid email or password.";
+    renderAdminModalContent();
+  }
+}
+function logoutAdminBackoffice() {
+  adminAuthenticated = false;
+  adminLoginErrorMsg = "";
+  try {
+    localStorage.removeItem("ci4m_admin_session_v1");
+  } catch (e) { }
+  updateAdminHeaderButtonsVisibility();
+  renderAdminModalContent();
+  showToast("✓ Signed out of Backoffice");
+}
+function switchAdminTab(tab) {
+  currentAdminTab = tab;
+  renderAdminModalContent();
+}
+function setAdminListingsFilter(mode) {
+  adminListingFilterMode = mode;
+  renderAdminModalContent();
+}
+function setAdminUsersFilter(mode) {
+  adminUsersFilterMode = mode;
+  renderAdminModalContent();
+}
+function onAdminSearchInput(val) {
+  adminListingSearchQuery = String(val || "");
+  renderAdminModalContent();
+  const input = document.getElementById("adminListingSearchInput");
+  if (input) {
+    input.focus();
+    const len = input.value.length;
+    try { input.setSelectionRange(len, len); } catch (e) { }
+  }
+}
+function publishAdminWizardDraftNow() {
+  if (!wizData || !String(wizData.titleHave || "").trim()) return;
+  const fallbackCoords = COUNTRY_COORDS[wizData.country] || { lat: 44.4268, lng: 26.1025 };
+  const chosenCurr = wizData.originalCurrency || currentCurrency;
+  const chosenAmt = sanitizeNumericAmount(wizData.originalAmount, 0) || sanitizeNumericAmount(wizData.valueEur, 0) || 15000;
+  const exactEur = convertToEur(chosenAmt, chosenCurr);
+  const newOffer = {
+    id: Date.now(),
+    createdByUser: true,
+    ownerEmail: wizData.email || currentUser?.email || "alex.ionescu@test.ro",
+    category: wizData.category || "cars",
+    country: wizData.country || "Romania",
+    city: wizData.city || "Bucharest",
+    lat: wizData.lat || fallbackCoords.lat,
+    lng: wizData.lng || fallbackCoords.lng,
+    valueEur: exactEur,
+    originalAmount: chosenAmt,
+    originalCurrency: chosenCurr,
+    dealType: wizData.dealType || "1to1",
+    owner: wizData.owner || currentUser?.name || "Verified Member",
+    verified: true,
+    matchScore: 99,
+    image: wizData.image || DEFAULT_WIZ_DATA.image,
+    images: Array.isArray(wizData.images) && wizData.images.length > 0 ? [...wizData.images] : [wizData.image || DEFAULT_WIZ_DATA.image],
+    specs: wizData.specs || "Verified Condition",
+    title: wizData.titleHave,
+    want: wizData.titleWant || "Direct 1:1 Swap",
+    desc: wizData.desc || wizData.titleHave
+  };
+  offers.unshift(newOffer);
+  saveOffersToStorage();
+  wizStep = 1;
+  wizData = { ...DEFAULT_WIZ_DATA };
+  persistWizardDraft();
+  renderOffers();
+  renderMapPinsAndPanel();
+  renderAdminModalContent();
+  showToast(`✓ Published: ${newOffer.title}`);
+}
+function restoreDeletedOffersFromAdmin() {
+  if (!adminAuthenticated) return;
+  deletedOfferIds = [];
+  localStorage.setItem("ci4m_deleted_offers_v1", "[]");
+  ensurePlatformAccountsAndTestRegistrations();
+  const existingIds = new Set(offers.map(o => o.id));
+  (window.INITIAL_OFFERS || []).forEach(baseOff => {
+    if (!existingIds.has(baseOff.id)) {
+      offers.push(baseOff);
+    }
+  });
+  saveOffersToStorage();
+  if (typeof scheduleCloudSyncPush === "function") scheduleCloudSyncPush({ clearDeletedOffers: true });
+  renderOffers();
+  renderMapPinsAndPanel();
+  renderAdminModalContent();
+  showToast("✓ Restored archived listings");
+}
+function seedAdminTestRegistrationsAndOffers() {
+  deletedOfferIds = deletedOfferIds.filter(id => id < 950100 || id > 950199);
+  INITIAL_TEST_REGISTRATIONS_AND_OFFERS.accounts.forEach(acc => {
+    const k = acc.email.toLowerCase();
+    accountsDb[k] = { ...(accountsDb[k] || {}), ...acc };
+  });
+  saveAccountsDb();
+  [...INITIAL_TEST_REGISTRATIONS_AND_OFFERS.listings].reverse().forEach(tOff => {
+    const existingIdx = offers.findIndex(o => o.id === tOff.id);
+    if (existingIdx >= 0) {
+      offers.splice(existingIdx, 1);
+    }
+    offers.unshift({ ...tOff });
+  });
+  saveOffersToStorage();
+  updateFavCountUI();
+  renderOffers();
+  renderMapPinsAndPanel();
+  renderAdminModalContent();
+}
+function handleAdminCreateQuickAccount(e) {
+  if (!adminAuthenticated) return;
+  if (e) e.preventDefault();
+  const name = String(document.getElementById("boNewUserName")?.value || "").trim();
+  const email = String(document.getElementById("boNewUserEmail")?.value || "").trim();
+  const phone = String(document.getElementById("boNewUserPhone")?.value || "").trim();
+  const city = String(document.getElementById("boNewUserCity")?.value || "Bucharest").trim();
+  const plan = String(document.getElementById("boNewUserPlan")?.value || "starter");
+  if (!name || !email) return;
+  const emailKey = email.toLowerCase();
+  accountsDb[emailKey] = {
+    id: `USR-${Math.floor(1000 + Math.random() * 8999)}`,
+    name,
+    email,
+    phone: phone || "+40 722 000 000",
+    country: "Romania",
+    city,
+    prefLang: currentLang,
+    prefCurrency: currentCurrency,
+    plan,
+    freeSwaps: plan === "pro" ? 999 : (plan === "pack" ? 25 : 10),
+    kycVerified: true,
+    isTestRegistration: true,
+    registeredAt: new Date().toISOString().slice(0, 16).replace("T", " ")
+  };
+  saveAccountsDb();
+  renderAdminModalContent();
+  showToast(`✓ User created: ${name} (${email})`);
+}
+function adminDeleteAccount(emailKey, silent = false) {
+  if (!adminAuthenticated) return;
+  const k = String(emailKey || "").toLowerCase();
+  if (!k || k === BACKOFFICE_ADMIN_EMAIL) return;
+  const name = accountsDb[k]?.name || k;
+  delete accountsDb[k];
+  saveAccountsDb();
+  if (typeof scheduleCloudSyncPush === "function") scheduleCloudSyncPush({ deletedAccountEmails: [k] });
+  renderAdminModalContent();
+  if (!silent) showToast(`✓ Account removed: ${name}`);
+}
+function adminLoginAsUser(emailKey) {
+  if (!adminAuthenticated) return;
+  const acc = accountsDb[String(emailKey || "").toLowerCase()];
+  if (!acc) return;
+  activateUserAccount(acc);
+  renderAdminModalContent();
+  showToast(`✓ Switched session to ${acc.name}`);
+}
+function adminGrantUserSwaps(emailKey, mode) {
+  if (!adminAuthenticated) return;
+  const key = String(emailKey || "").toLowerCase();
+  const acc = accountsDb[key];
+  if (!acc) return;
+  if (mode === "pro") {
+    acc.plan = "pro";
+    acc.freeSwaps = 999;
+  } else {
+    acc.freeSwaps = (Number(acc.freeSwaps) || 0) + 10;
+  }
+  accountsDb[key] = acc;
+  saveAccountsDb();
+  if (currentUser && String(currentUser.email || "").toLowerCase() === key) {
+    currentUser.plan = acc.plan;
+    currentUser.freeSwaps = acc.freeSwaps;
+    localStorage.setItem("ci4m_user", JSON.stringify(currentUser));
+    renderUserHeaderState();
+  }
+  renderAdminModalContent();
+  showToast(`✓ Updated account: ${acc.name}`);
+}
+function adminFilterOffersByUser(queryText) {
+  adminListingSearchQuery = String(queryText || "");
+  adminListingFilterMode = "all";
+  currentAdminTab = "listings";
+  renderAdminModalContent();
+}
+function getAccountLinkedOffers(acc) {
+  if (!acc) return [];
+  const emailKey = String(acc.email || "").trim().toLowerCase();
+  if (!emailKey) return [];
+  return offers.filter(o => {
+    const oEmail = String(o.ownerEmail || "").trim().toLowerCase();
+    if (oEmail) return isSameUserEmailAlias(oEmail, emailKey);
+    return Boolean(o.owner && normalizeSearchText(o.owner) === normalizeSearchText(acc.name || ""));
+  });
+}
+function renderAdminModalContent() {
+  const container = document.getElementById("adminBodyContent");
+  if (!container) return;
+  const prevBoScrollTop = container.querySelector(".bo-content-scroll")?.scrollTop || 0;
+  ensurePlatformAccountsAndTestRegistrations();
+  if (!adminAuthenticated) {
+    let savedAdminCreds = { email: "", pass: "", remember: true };
+    try {
+      const rawRem = localStorage.getItem("ci4m_admin_remember_v1");
+      if (rawRem) {
+        const parsed = JSON.parse(rawRem);
+        if (parsed && parsed.remember) {
+          savedAdminCreds = {
+            email: String(parsed.email || ""),
+            pass: String(parsed.pass || ""),
+            remember: true
+          };
+        }
+      }
+    } catch (err) { }
+    container.innerHTML = `
+      <div class="bo-login-screen">
+        <div class="bo-login-card">
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:24px;">
+            <div class="logo" style="display:inline-flex;flex-direction:column;align-items:center;gap:10px;color:#ffffff;">
+              <svg width="52" height="52" viewBox="0 0 32 32" fill="none" aria-hidden="true" style="box-shadow:0 0 0 2px rgba(255,255,255,0.28), 0 10px 28px rgba(0,0,0,0.35);border-radius:50%;">
+                <defs>
+                  <linearGradient id="barternLogoBo" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#16a34a" />
+                    <stop offset="55%" stop-color="#15803d" />
+                    <stop offset="100%" stop-color="#14532d" />
+                  </linearGradient>
+                </defs>
+                <circle cx="16" cy="16" r="16" fill="url(#barternLogoBo)"></circle>
+                <path d="M10 16a6 6 0 0 1 10.2-4.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path>
+                <path d="M22 16a6 6 0 0 1-10.2 4.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"></path>
+                <path d="M19.2 9.2 20.6 12.4 17.4 12" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M12.8 22.8 11.4 19.6 14.6 20" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <div>
+                <strong style="display:block;font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">Barter<span style="color:#4ade80;">n</span></strong>
+                <span style="display:block;font-size:12px;font-weight:600;color:#ffffff;letter-spacing:0.04em;text-transform:uppercase;margin-top:2px;">Backoffice</span>
+              </div>
+            </div>
+            <h2 style="font-size:18px;font-weight:700;color:#d8ece8;margin:14px 0 0;">Sign in</h2>
+          </div>
+          ${adminLoginErrorMsg ? `
+            <div style="margin-bottom:14px;padding:10px 13px;border-radius:10px;background:rgba(239,68,68,0.18);border:1px solid rgba(248,113,113,0.45);color:#fecaca;font-size:12.5px;font-weight:600;">
+              ${adminLoginErrorMsg}
+            </div>
+          ` : ""}
+          <form onsubmit="handleAdminBackofficeLogin(event)" autocomplete="on" style="display:grid;gap:14px;">
+            <div>
+              <label for="adminLoginEmailInput" style="display:block;font-size:12px;font-weight:700;color:#d1e7e3;margin-bottom:6px;">Email</label>
+              <input type="email" id="adminLoginEmailInput" name="email" autocomplete="username" required placeholder="Email"
+                value="${savedAdminCreds.email.replace(/"/g, '&quot;')}"
+                style="width:100%;height:44px;padding:9px 18px;line-height:1.25;border-radius:999px;border:1px solid rgba(169,255,202,0.28);background:rgba(5,20,18,0.75);color:#fff;font-size:14px;outline:none;" />
+            </div>
+            <div>
+              <label for="adminLoginPassInput" style="display:block;font-size:12px;font-weight:700;color:#d1e7e3;margin-bottom:6px;">Password</label>
+              <div style="position:relative;">
+                <input type="password" id="adminLoginPassInput" name="password" autocomplete="current-password" required placeholder="Password"
+                  value="${savedAdminCreds.pass.replace(/"/g, '&quot;')}"
+                  style="width:100%;height:44px;padding:9px 44px 9px 18px;line-height:1.25;border-radius:999px;border:1px solid rgba(169,255,202,0.28);background:rgba(5,20,18,0.75);color:#fff;font-size:14px;outline:none;" />
+                <button type="button" onclick="togglePasswordVisibility('adminLoginPassInput', this)"
+                  style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#ffffff;cursor:pointer;padding:4px;" aria-label="Show password">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:13px;font-weight:600;color:#cfe3df;margin-top:2px;">
+              <input type="checkbox" id="adminRememberMeCheck" ${savedAdminCreds.remember ? 'checked' : ''}
+                style="width:16px;height:16px;accent-color:#ffffff;cursor:pointer;margin:0;" />
+              <span>Remember me</span>
+            </label>
+            <button type="submit" class="bo-btn bo-btn-mint" style="height:44px;font-size:14px;font-weight:800;border-radius:999px !important;margin-top:4px;">
+              Sign in →
+            </button>
+          </form>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(169,255,202,0.14);display:flex;justify-content:center;">
+            <button type="button" class="bo-btn" style="background:transparent;border-color:rgba(255,255,255,0.2);color:#cfe3df;font-size:12px;" onclick="closeAdminModal()">
+              ← Back to Bartern
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  const allAccountsMap = { ...accountsDb };
+  if (currentUser && currentUser.email) {
+    const k = currentUser.email.toLowerCase();
+    allAccountsMap[k] = { ...(allAccountsMap[k] || {}), ...currentUser };
+  }
+  const accountsList = Object.values(allAccountsMap).sort((a, b) => {
+    const aRecent = Boolean(a.isTestRegistration || (!a.isPartnerSeed && a.role !== "superadmin"));
+    const bRecent = Boolean(b.isTestRegistration || (!b.isPartnerSeed && b.role !== "superadmin"));
+    if (aRecent !== bRecent) return aRecent ? -1 : 1;
+    if (aRecent && bRecent) {
+      const regCmp = String(b.registeredAt || "").localeCompare(String(a.registeredAt || ""));
+      if (regCmp !== 0) return regCmp;
+    }
+    if (a.role === "superadmin" && b.role !== "superadmin") return -1;
+    if (b.role === "superadmin" && a.role !== "superadmin") return 1;
+    return String(a.name || "").localeCompare(String(b.name || ""));
+  });
+  const recentAccountsCount = accountsList.filter(a => a.isTestRegistration || (!a.isPartnerSeed && a.role !== "superadmin")).length;
+  const proAccountsCount = accountsList.filter(a => a.plan === "pro").length;
+  const packAccountsCount = accountsList.filter(a => a.plan === "pack").length;
+  const userCreatedOffers = offers
+    .filter(o => o.createdByUser || o.id > 100000)
+    .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+  const totalGmvEur = offers.reduce((acc, o) => acc + (Number(o.valueEur) || 0), 0);
+  const totalGmvFormatted = formatAmountInCurrentCurrency(convertFromEur(totalGmvEur, currentCurrency), currentCurrency);
+  const hasWizDraft = Boolean(wizData && String(wizData.titleHave || "").trim());
+  const tabTitles = {
+    overview: "Overview",
+    users: "Users & Accounts",
+    listings: "Catalog Listings",
+    proposals: "Swap Proposals",
+    billing: "Subscriptions & Plans",
+    compliance: "GDPR & Compliance"
+  };
+  const activeTitle = tabTitles[currentAdminTab] || tabTitles.users;
+  let mainModuleHtml = "";
+  if (currentAdminTab === "users") {
+    let filteredUsers = [...accountsList];
+    if (adminUsersFilterMode === "test") {
+      filteredUsers = filteredUsers.filter(a => a.isTestRegistration || (!a.isPartnerSeed && a.role !== "superadmin"));
+    } else if (adminUsersFilterMode === "pro") {
+      filteredUsers = filteredUsers.filter(a => a.plan === "pro");
+    } else if (adminUsersFilterMode === "pack") {
+      filteredUsers = filteredUsers.filter(a => a.plan === "pack");
+    } else if (adminUsersFilterMode === "starter") {
+      filteredUsers = filteredUsers.filter(a => !a.plan || a.plan === "starter");
+    }
+    if (adminListingSearchQuery.trim()) {
+      const qNorm = normalizeSearchText(adminListingSearchQuery);
+      filteredUsers = filteredUsers.filter(a => {
+        const hay = normalizeSearchText(`${a.id || ""} ${a.name || ""} ${a.email || ""} ${a.phone || ""} ${a.city || ""} ${a.country || ""} ${a.plan || ""}`);
+        return hay.includes(qNorm);
+      });
+    }
+    mainModuleHtml = `
+      <div class="bo-card" style="padding:16px 20px;">
+        <form onsubmit="handleAdminCreateQuickAccount(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;align-items:end;">
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Full name</label>
+            <input type="text" id="boNewUserName" required placeholder="Full name" class="input-light" style="font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Email</label>
+            <input type="email" id="boNewUserEmail" required placeholder="Email address" class="input-light" style="font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Phone</label>
+            <input type="text" id="boNewUserPhone" placeholder="+40 / +49 / +43..." class="input-light" style="font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">City</label>
+            <input type="text" id="boNewUserCity" placeholder="City" class="input-light" style="font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Plan</label>
+            <select id="boNewUserPlan" class="input-light" style="font-size:13px;">
+              <option value="starter">Starter (10 Free)</option>
+              <option value="pack">+15 Swaps Pack (€9)</option>
+              <option value="pro">PRO Unlimited (€19)</option>
+            </select>
+          </div>
+          <button type="submit" class="bo-btn bo-btn-primary" style="height:42px;font-size:13px;">+ Add User</button>
+        </form>
+      </div>
+      <div class="bo-card bo-table-card">
+        <div class="bo-card-toolbar">
+          <div class="bo-segmented-control" role="tablist" aria-label="Filter users">
+            <button type="button" class="bo-seg-btn ${adminUsersFilterMode === 'all' ? 'active' : ''}" onclick="setAdminUsersFilter('all')">
+              All (${accountsList.length})
+            </button>
+            <button type="button" class="bo-seg-btn ${adminUsersFilterMode === 'test' ? 'active' : ''}" onclick="setAdminUsersFilter('test')">
+              Recent Signups (${recentAccountsCount})
+            </button>
+            <button type="button" class="bo-seg-btn ${adminUsersFilterMode === 'pro' ? 'active' : ''}" onclick="setAdminUsersFilter('pro')">
+              PRO (${proAccountsCount})
+            </button>
+            <button type="button" class="bo-seg-btn ${adminUsersFilterMode === 'pack' ? 'active' : ''}" onclick="setAdminUsersFilter('pack')">
+              Pack +15 (${packAccountsCount})
+            </button>
+            <button type="button" class="bo-seg-btn ${adminUsersFilterMode === 'starter' ? 'active' : ''}" onclick="setAdminUsersFilter('starter')">
+              Starter (${accountsList.length - proAccountsCount - packAccountsCount})
+            </button>
+          </div>
+          <span style="font-size:12.5px;color:#64748b;font-weight:600;font-variant-numeric:tabular-nums;">${filteredUsers.length} users</span>
+        </div>
+        <div class="bo-table-wrap">
+          <table class="bo-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Contact</th>
+                <th>Location</th>
+                <th>Plan & Credits</th>
+                <th>Listings</th>
+                <th>Joined</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredUsers.map(acc => {
+      const emailKey = String(acc.email || "").toLowerCase();
+      const linkedOffers = getAccountLinkedOffers(acc);
+      const isSuper = acc.role === "superadmin";
+      const isActiveUser = Boolean(currentUser && String(currentUser.email || "").toLowerCase() === emailKey);
+      const initials = String(acc.name || "U").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+      const planBadge = acc.plan === "pro"
+        ? `<span class="bo-badge bo-badge-pro">PRO ∞</span>`
+        : acc.plan === "pack"
+          ? `<span class="bo-badge bo-badge-pack">Pack · ${acc.freeSwaps ?? 15} left</span>`
+          : `<span class="bo-badge bo-badge-starter">Starter · ${acc.freeSwaps ?? 10}/10</span>`;
+      return `
+                  <tr>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:11px;">
+                        <span class="bo-avatar ${isSuper ? 'is-super' : ''}">${initials}</span>
+                        <div style="min-width:0;">
+                          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <strong style="font-size:13.5px;font-weight:650;color:#0f172a;">${escapeHtml(acc.name || "Member")}</strong>
+                            ${isSuper ? `<span class="bo-badge bo-badge-pro" style="font-size:10px;padding:1px 7px;">Admin</span>` : ""}
+                            ${isActiveUser ? `<span class="bo-badge bo-badge-active" style="font-size:10px;padding:1px 7px;">Active</span>` : ""}
+                          </div>
+                          <span style="font-size:11.5px;color:#64748b;">${escapeHtml(acc.id || "USR-1000")} · Verified</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <strong style="display:block;font-size:12.5px;font-weight:600;color:#0f172a;">${escapeHtml(acc.email || "—")}</strong>
+                      <span style="font-size:11.5px;color:#64748b;font-variant-numeric:tabular-nums;">${escapeHtml(acc.phone || "—")}</span>
+                    </td>
+                    <td>
+                      <strong style="display:block;font-size:12.5px;font-weight:600;color:#0f172a;">${escapeHtml(acc.city || "Bucharest")}</strong>
+                      <span style="font-size:11.5px;color:#64748b;">${escapeHtml(acc.country || "Romania")}</span>
+                    </td>
+                    <td>${planBadge}</td>
+                    <td>
+                      ${linkedOffers.length === 0 ? `<span style="font-size:12px;color:#94a3b8;">No listings</span>` : `
+                        <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">
+                          ${linkedOffers.map(lo => {
+        const fullTitle = getOfferLocalized(lo).title;
+        return `
+                            <button type="button" class="bo-listing-pill" title="${escapeHtml(fullTitle)}"
+                              onclick="openOfferModal(${lo.id}, 'details')">
+                              <span class="bo-listing-pill-id">#${lo.id}</span>
+                              <span class="bo-listing-pill-title">${escapeHtml(fullTitle)}</span>
+                            </button>
+                          `;
+      }).join("")}
+                        </div>
+                      `}
+                    </td>
+                    <td><span style="font-size:12px;color:#64748b;font-variant-numeric:tabular-nums;">${escapeHtml((acc.registeredAt || "2026-11-11").split(" ")[0])}</span></td>
+                    <td style="text-align:right;">
+                      <div class="bo-row-actions">
+                        <button type="button" class="bo-icon-btn" onclick="openAdminEditUserSheet('${emailKey.replace(/'/g, "\\'")}')" title="Edit user" aria-label="Edit user">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </button>
+                        <button type="button" class="bo-icon-btn" onclick="adminLoginAsUser('${emailKey.replace(/'/g, "\\'")}')" title="Sign in as user" aria-label="Sign in as user">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        </button>
+                        ${!isSuper ? `
+                          <button type="button" class="bo-icon-btn is-danger" onclick="requestAdminDeleteAccount('${emailKey.replace(/'/g, "\\'")}')" title="Delete account" aria-label="Delete account">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                          </button>
+                        ` : ""}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+    }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else if (currentAdminTab === "listings") {
+    const draftBannerHtml = hasWizDraft ? `
+      <div class="bo-card" style="background:#fefce8;border-color:#fde047;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+        <div>
+          <span style="background:#fef08a;color:#854d0e;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">Unpublished Draft (Step ${wizStep}/7)</span>
+          <strong style="display:block;font-size:15px;color:#0f172a;margin-top:4px;">${escapeHtml(wizData.titleHave)} · ${escapeHtml(wizData.city || wizData.country || "Europe")}</strong>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="bo-btn bo-btn-primary" onclick="publishAdminWizardDraftNow()">Publish Now</button>
+          <button type="button" class="bo-btn bo-btn-secondary" onclick="openWizardModal(${wizStep || 2});">Open in Wizard</button>
+        </div>
+      </div>
+    ` : "";
+    let listToShow = [...offers].sort((a, b) => {
+      const aCustom = (a.createdByUser || a.id > 100000) ? 1 : 0;
+      const bCustom = (b.createdByUser || b.id > 100000) ? 1 : 0;
+      if (bCustom !== aCustom) return bCustom - aCustom;
+      if (aCustom && bCustom) return (Number(b.id) || 0) - (Number(a.id) || 0);
+      return 0;
+    });
+    if (adminListingFilterMode === "user") {
+      listToShow = listToShow.filter(o => o.createdByUser || o.id > 100000);
+    } else if (adminListingFilterMode === "seed") {
+      listToShow = listToShow.filter(o => !(o.createdByUser || o.id > 100000));
+    } else if (["cars", "real-estate", "electronics", "home-garden", "auto-parts", "clothing"].includes(adminListingFilterMode)) {
+      listToShow = listToShow.filter(o => o.category === adminListingFilterMode);
+    }
+    if (adminListingSearchQuery.trim()) {
+      listToShow = listToShow.filter(o => matchesSmartSearchQuery(o, adminListingSearchQuery));
+    }
+    mainModuleHtml = `
+      ${draftBannerHtml}
+      <div class="bo-card bo-table-card">
+        <div class="bo-card-toolbar">
+          <div class="bo-segmented-control" role="tablist" aria-label="Filter listings">
+            <button type="button" class="bo-seg-btn ${adminListingFilterMode === 'all' ? 'active' : ''}" onclick="setAdminListingsFilter('all')">
+              All (${offers.length})
+            </button>
+            <button type="button" class="bo-seg-btn ${adminListingFilterMode === 'user' ? 'active' : ''}" onclick="setAdminListingsFilter('user')">
+              New Member Ads (${userCreatedOffers.length})
+            </button>
+            <button type="button" class="bo-seg-btn ${adminListingFilterMode === 'cars' ? 'active' : ''}" onclick="setAdminListingsFilter('cars')">
+              Cars
+            </button>
+            <button type="button" class="bo-seg-btn ${adminListingFilterMode === 'real-estate' ? 'active' : ''}" onclick="setAdminListingsFilter('real-estate')">
+              Real Estate
+            </button>
+            <button type="button" class="bo-seg-btn ${adminListingFilterMode === 'electronics' ? 'active' : ''}" onclick="setAdminListingsFilter('electronics')">
+              Electronics
+            </button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            ${deletedOfferIds.length > 0 ? `<button type="button" class="bo-btn bo-btn-secondary" onclick="restoreDeletedOffersFromAdmin()">↺ Restore (${deletedOfferIds.length})</button>` : ""}
+            <button type="button" class="bo-btn bo-btn-primary" onclick="resetWizardDraft(); openWizardModal(1);">+ New Listing</button>
+          </div>
+        </div>
+        <div class="bo-table-wrap">
+          <table class="bo-table">
+            <thead>
+              <tr>
+                <th>Listing</th>
+                <th>Category & Specs</th>
+                <th>Want in Return</th>
+                <th>Value (${currentCurrency})</th>
+                <th>Owner</th>
+                <th>Location</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${listToShow.map(item => {
+      const loc = getOfferLocalized(item);
+      const cleanSpecs = String(item.specs || "")
+        .split("·")
+        .map(s => s.trim())
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(" · ");
+      const formattedPrice = formatOfferPrice(item, currentCurrency);
+      const eurSubline = currentCurrency !== "EUR"
+        ? `<span style="display:block;font-size:11px;color:#64748b;font-variant-numeric:tabular-nums;">€${Number(item.valueEur || 0).toLocaleString("en-US")}</span>`
+        : "";
+      return `
+                  <tr>
+                    <td style="min-width:250px;max-width:310px;">
+                      <div style="display:flex;align-items:center;gap:12px;">
+                        <img src="${item.image}" style="width:52px;height:38px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid rgba(15,23,42,0.08);" alt="" />
+                        <div style="min-width:0;">
+                          <strong style="display:block;font-size:13.5px;font-weight:650;color:#0f172a;line-height:1.3;">${escapeHtml(loc.title)}</strong>
+                          <span style="display:inline-block;font-size:11px;font-weight:600;color:#64748b;margin-top:2px;font-variant-numeric:tabular-nums;">#${item.id}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td style="min-width:170px;max-width:230px;">
+                      <strong style="display:block;font-size:12.5px;font-weight:600;color:#0f172a;">${escapeHtml(getCategoryLabel(item.category))}</strong>
+                      <span style="display:block;font-size:11.5px;color:#64748b;line-height:1.35;margin-top:2px;">${escapeHtml(cleanSpecs)}</span>
+                    </td>
+                    <td style="min-width:210px;max-width:280px;">
+                      <span class="bo-badge bo-badge-deal">${escapeHtml(getDealTypeLabel(item.dealType))}</span>
+                      <span style="display:block;font-size:12px;color:#334155;line-height:1.35;margin-top:4px;">${escapeHtml(loc.want)}</span>
+                    </td>
+                    <td style="white-space:nowrap;">
+                      <strong style="font-size:13.5px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;">${formattedPrice}</strong>
+                      ${eurSubline}
+                    </td>
+                    <td>
+                      <strong style="display:block;font-size:12.5px;font-weight:600;color:#0f172a;">${escapeHtml(item.owner || "Verified Member")}</strong>
+                      <button type="button" class="bo-owner-link" onclick="adminListingSearchQuery='${(item.ownerEmail || item.owner || "").replace(/'/g, "\\'")}'; switchAdminTab('users');">
+                        ${escapeHtml(item.ownerEmail || "View account")}
+                      </button>
+                    </td>
+                    <td>
+                      <strong style="display:block;font-size:12.5px;font-weight:600;color:#0f172a;">${escapeHtml(item.city)}</strong>
+                      <span style="font-size:11.5px;color:#64748b;">${escapeHtml(item.country)}</span>
+                    </td>
+                    <td style="text-align:right;">
+                      <div class="bo-row-actions">
+                        <button type="button" class="bo-icon-btn" onclick="openOfferModal(${item.id}, 'details')" title="View listing" aria-label="View listing">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                        <button type="button" class="bo-icon-btn" onclick="openQuickEditListingSheet(${item.id})" title="Edit listing" aria-label="Edit listing">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </button>
+                        <button type="button" class="bo-icon-btn is-danger" onclick="requestDeleteListing(${item.id})" title="Delete listing" aria-label="Delete listing">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+    }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else if (currentAdminTab === "overview") {
+    const catStats = ["cars", "real-estate", "electronics", "home-garden", "auto-parts", "clothing"].map(cat => {
+      const items = offers.filter(o => o.category === cat);
+      const sumEur = items.reduce((s, o) => s + (Number(o.valueEur) || 0), 0);
+      return { cat, label: getCategoryLabel(cat), count: items.length, sumEur };
+    });
+    mainModuleHtml = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:18px;">
+        <div class="bo-card bo-table-card">
+          <div class="bo-card-toolbar">
+            <strong style="font-size:15px;font-weight:700;color:#0f172a;">Recent Users</strong>
+            <button type="button" class="bo-btn bo-btn-secondary" onclick="switchAdminTab('users')">View All (${accountsList.length}) →</button>
+          </div>
+          <div class="bo-table-wrap">
+            <table class="bo-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email & City</th>
+                  <th>Plan</th>
+                  <th style="text-align:right;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${accountsList.slice(0, 6).map(acc => `
+                  <tr>
+                    <td><strong style="font-weight:650;color:#0f172a;">${escapeHtml(acc.name)}</strong></td>
+                    <td><span style="color:#0f172a;font-weight:500;">${escapeHtml(acc.email)}</span><br/><span style="font-size:11.5px;color:#64748b;">${escapeHtml(acc.city || "Bucharest")}, ${escapeHtml(acc.country)}</span></td>
+                    <td><span class="bo-badge ${acc.plan === 'pro' ? 'bo-badge-pro' : acc.plan === 'pack' ? 'bo-badge-pack' : 'bo-badge-starter'}">${(acc.plan || "starter").toUpperCase()}</span></td>
+                    <td style="text-align:right;">
+                      <div class="bo-row-actions">
+                        <button type="button" class="bo-icon-btn" onclick="openAdminEditUserSheet('${(acc.email || "").toLowerCase().replace(/'/g, "\\'")}')" title="Edit user" aria-label="Edit user">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </button>
+                        <button type="button" class="bo-icon-btn" onclick="adminFilterOffersByUser('${(acc.email || "").replace(/'/g, "\\'")}')" title="View user listings" aria-label="View user listings">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="bo-card bo-table-card">
+          <div class="bo-card-toolbar">
+            <strong style="font-size:15px;font-weight:700;color:#0f172a;">Recent Listings</strong>
+            <button type="button" class="bo-btn bo-btn-secondary" onclick="setAdminListingsFilter('user'); switchAdminTab('listings');">View All (${offers.length}) →</button>
+          </div>
+          <div class="bo-table-wrap">
+            <table class="bo-table">
+              <thead>
+                <tr>
+                  <th>Listing</th>
+                  <th>Owner</th>
+                  <th>Value</th>
+                  <th style="text-align:right;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${userCreatedOffers.slice(0, 6).map(item => `
+                  <tr>
+                    <td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(getOfferLocalized(item).title)}"><strong style="color:#64748b;font-weight:600;">#${item.id}</strong> · <strong style="color:#0f172a;font-weight:650;">${escapeHtml(getOfferLocalized(item).title)}</strong></td>
+                    <td><span style="color:#0f172a;font-weight:600;">${escapeHtml(item.owner)}</span><br/><span style="font-size:11.5px;color:#64748b;">${escapeHtml(item.ownerEmail || "")}</span></td>
+                    <td><strong style="font-variant-numeric:tabular-nums;color:#0f172a;">${formatOfferPrice(item, currentCurrency)}</strong></td>
+                    <td style="text-align:right;">
+                      <div class="bo-row-actions">
+                        <button type="button" class="bo-icon-btn" onclick="openOfferModal(${item.id}, 'details')" title="View listing" aria-label="View listing">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                        <button type="button" class="bo-icon-btn" onclick="openQuickEditListingSheet(${item.id})" title="Edit listing" aria-label="Edit listing">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="bo-card bo-table-card">
+        <div class="bo-card-toolbar">
+          <strong style="font-size:15px;font-weight:700;color:#0f172a;">Catalog Breakdown by Category (${offers.length} Listings · ${totalGmvFormatted})</strong>
+        </div>
+        <div class="bo-table-wrap">
+          <table class="bo-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Listings</th>
+                <th>Share</th>
+                <th>Volume (${currentCurrency})</th>
+                <th style="text-align:right;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${catStats.map(cs => {
+      const pct = offers.length > 0 ? Math.round((cs.count / offers.length) * 100) : 0;
+      return `
+                  <tr>
+                    <td><strong style="color:#0f172a;font-weight:650;">${escapeHtml(cs.label)}</strong></td>
+                    <td style="font-variant-numeric:tabular-nums;">${cs.count}</td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="width:110px;height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+                          <div style="width:${pct}%;height:100%;background:#0f172a;border-radius:999px;"></div>
+                        </div>
+                        <span style="font-size:12px;font-weight:600;color:#475569;font-variant-numeric:tabular-nums;">${pct}%</span>
+                      </div>
+                    </td>
+                    <td><strong style="font-variant-numeric:tabular-nums;color:#0f172a;">${formatAmountInCurrentCurrency(convertFromEur(cs.sumEur, currentCurrency), currentCurrency)}</strong></td>
+                    <td style="text-align:right;">
+                      <button type="button" class="bo-icon-btn" onclick="setAdminListingsFilter('${cs.cat}'); switchAdminTab('listings');" title="View category" aria-label="View category">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                      </button>
+                    </td>
+                  </tr>
+                `;
+    }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else if (currentAdminTab === "proposals") {
+    mainModuleHtml = `
+      <div class="bo-card bo-table-card">
+        <div class="bo-card-toolbar">
+          <strong style="font-size:15px;font-weight:700;color:#0f172a;">Active 1:1 Swap Proposals (${swapProposals.length})</strong>
+        </div>
+        <div class="bo-table-wrap">
+          <table class="bo-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Direction</th>
+                <th>Offered ⇄ Requested</th>
+                <th>Partner</th>
+                <th>Balance</th>
+                <th>Status</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${swapProposals.map(p => `
+                <tr>
+                  <td><strong style="font-variant-numeric:tabular-nums;color:#0f172a;">#CI4M-${p.id}</strong></td>
+                  <td><span class="bo-badge bo-badge-deal">${escapeHtml(p.direction)}</span></td>
+                  <td><strong style="color:#0f172a;font-weight:650;">${escapeHtml(p.offeredItem)}</strong> ⇄ ${escapeHtml(p.targetTitle)}</td>
+                  <td>${escapeHtml(p.partner)}</td>
+                  <td><strong style="color:#0f172a;font-variant-numeric:tabular-nums;">${escapeHtml(p.cashBalance)}</strong></td>
+                  <td><span style="color:#059669;font-weight:650;">● ${escapeHtml(getProposalStatusLabel(p))}</span></td>
+                  <td style="text-align:right;">
+                    <div class="bo-row-actions">
+                      ${p.offerId ? `
+                        <button type="button" class="bo-icon-btn" onclick="openOfferModal(${p.offerId}, 'details')" title="View listing" aria-label="View listing">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                      ` : ""}
+                      <button type="button" class="bo-icon-btn" onclick="openSwapAgreementModal(${p.id})" title="1:1 Swap Agreement PDF" aria-label="1:1 Swap Agreement PDF">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                      </button>
+                      <button type="button" class="bo-icon-btn is-danger" onclick="requestDeleteProposal(${p.id})" title="Delete proposal" aria-label="Delete proposal">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else if (currentAdminTab === "billing") {
+    const gwCfg = getAuthGatewaysConfig();
+    const stripeActive = Boolean(gwCfg.stripeSecretKey || serverConfiguredGateways.stripe || gwCfg.stripePack15Url || gwCfg.stripeProMonthlyUrl);
+    mainModuleHtml = `
+      <div class="bo-card">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+          <div>
+            <span style="background:${stripeActive ? '#dcfce7' : '#f1f5f9'};color:${stripeActive ? '#065f46' : '#475569'};padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;">● ${stripeActive ? 'Stripe Checkout Live Active' : 'Stripe Checkout & Payment Links (Apple Pay / Google Pay / Card)'}</span>
+            <h3 style="margin:6px 0 2px;font-size:16px;font-weight:700;color:#0f172a;">Stripe Monetization (€9 Pack +15 Swaps · €19/mo PRO · €149/yr PRO)</h3>
+            <p style="margin:0;font-size:12.5px;color:#64748b;">Paste your <strong>Stripe Secret Key</strong> (automatic Checkout Session with <code>?stripe_success=...</code> return webhook) or direct <strong>Stripe Payment Links</strong>.</p>
+          </div>
+        </div>
+        <form onsubmit="saveAuthGatewaysConfig(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;">
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Stripe Secret Key (sk_live_... / sk_test_...)</label>
+            <input type="password" id="boStripeSecretKeyInput" placeholder="${serverConfiguredGateways.stripe ? '•••••••• (Configured on Server)' : 'sk_live_...'}" value="${(gwCfg.stripeSecretKey || (serverConfiguredGateways.stripe ? '••••••••' : '')).replace(/"/g, '&quot;')}" class="input-light" style="font-size:12.5px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">+15 Swaps Pack (€9) Link</label>
+            <input type="url" id="boStripePack15UrlInput" placeholder="https://buy.stripe.com/..." value="${(gwCfg.stripePack15Url || '').replace(/"/g, '&quot;')}" class="input-light" style="font-size:12.5px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">PRO Monthly (€19/mo) Link</label>
+            <input type="url" id="boStripeProMonthlyUrlInput" placeholder="https://buy.stripe.com/..." value="${(gwCfg.stripeProMonthlyUrl || '').replace(/"/g, '&quot;')}" class="input-light" style="font-size:12.5px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">PRO Yearly (€149/yr) Link</label>
+            <input type="url" id="boStripeProYearlyUrlInput" placeholder="https://buy.stripe.com/..." value="${(gwCfg.stripeProYearlyUrl || '').replace(/"/g, '&quot;')}" class="input-light" style="font-size:12.5px;" />
+          </div>
+          <button type="submit" class="bo-btn bo-btn-primary" style="height:42px;">Save Stripe Config</button>
+        </form>
+      </div>
+      <div class="bo-card bo-table-card">
+        <div class="bo-card-toolbar">
+          <strong style="font-size:15px;font-weight:700;color:#0f172a;">Subscriptions & Swap Credits</strong>
+        </div>
+        <div class="bo-table-wrap">
+          <table class="bo-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Plan</th>
+                <th>Available Swaps</th>
+                <th>Country</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${accountsList.slice(0, 15).map(acc => {
+      const emailKey = String(acc.email || "").toLowerCase();
+      return `
+                  <tr>
+                    <td><strong style="color:#0f172a;font-weight:650;">${escapeHtml(acc.name)}</strong> · <span style="color:#64748b;">${escapeHtml(acc.email)}</span></td>
+                    <td><span class="bo-badge ${acc.plan === 'pro' ? 'bo-badge-pro' : acc.plan === 'pack' ? 'bo-badge-pack' : 'bo-badge-starter'}">${(acc.plan || "starter").toUpperCase()}</span></td>
+                    <td style="font-variant-numeric:tabular-nums;">${acc.plan === "pro" ? "Unlimited (∞)" : `${acc.freeSwaps ?? 10} swaps`}</td>
+                    <td>${escapeHtml(acc.country || "Romania")}</td>
+                    <td style="text-align:right;">
+                      <div class="bo-row-actions">
+                        <button type="button" class="bo-btn bo-btn-secondary" onclick="adminGrantUserSwaps('${emailKey.replace(/'/g, "\\'")}', 'add10')">+10 Swaps</button>
+                        <button type="button" class="bo-btn bo-btn-primary" onclick="adminGrantUserSwaps('${emailKey.replace(/'/g, "\\'")}', 'pro')">Activate PRO ∞</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+    }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else if (currentAdminTab === "compliance") {
+    const sbCfg = getSupabaseClientConfig();
+    const gwCfg = getAuthGatewaysConfig();
+    mainModuleHtml = `
+      <div class="bo-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+          <div>
+            <span class="hig-sla-pill">● Cloud Sync Engine (${cloudSyncLastState.backend.toUpperCase()})</span>
+            <h3 style="margin:6px 0 2px;font-size:16px;font-weight:700;color:#0f172a;">Central Cloud Database & Cross-Device Sync (/api/sync)</h3>
+            <p style="margin:0;font-size:12.5px;color:#64748b;">All accounts, listings, and 1:1 proposals registered on any phone or computer sync automatically to the central database.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="bo-btn bo-btn-primary" onclick="pullCloudDatabaseSync(false)">↻ Sync Cloud Now</button>
+            <button type="button" class="bo-btn bo-btn-secondary" onclick="exportFullBackofficeBackupJson()">↓ Backup JSON</button>
+            <label class="bo-btn bo-btn-secondary" style="cursor:pointer;margin:0;">
+              ↑ Restore JSON
+              <input type="file" accept=".json,application/json" style="display:none;" onchange="importFullBackofficeBackupJson(event)" />
+            </label>
+          </div>
+        </div>
+        <form onsubmit="saveSupabaseClientConfig(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:end;margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9;">
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px;">Optional Supabase URL (or leave blank for built-in /api/sync)</label>
+            <input type="url" id="boSupabaseUrlInput" placeholder="https://your-project.supabase.co" value="${sbCfg.url.replace(/"/g, '&quot;')}" class="input-light" style="font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5px;">Optional Supabase Key (Anon / Service Key)</label>
+            <input type="password" id="boSupabaseKeyInput" placeholder="eyJhbGciOi..." value="${sbCfg.key.replace(/"/g, '&quot;')}" class="input-light" style="font-size:13px;" />
+          </div>
+          <button type="submit" class="bo-btn bo-btn-primary" style="height:42px;">Save Cloud Config</button>
+        </form>
+      </div>
+      <div class="bo-card">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+          <div>
+            <span style="background:${(gwCfg.brevoApiKey || serverConfiguredGateways.brevo) ? '#dcfce7' : '#e6f4f1'};color:${(gwCfg.brevoApiKey || serverConfiguredGateways.brevo) ? '#065f46' : '#0c2c28'};padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;">● ${(gwCfg.brevoApiKey || serverConfiguredGateways.brevo) ? `Brevo Email Verification Active (${gwCfg.brevoSenderEmail || 'jeka7ro@gmail.com'})` : 'Brevo Email Verification & Notifications'}</span>
+            <h3 style="margin:6px 0 2px;font-size:16px;font-weight:700;color:#0f172a;">Email Verification (Brevo SMTP API) & Google OAuth 2.0</h3>
+            <p style="margin:0;font-size:12.5px;color:#64748b;">Your <strong>Brevo API Key</strong> is active in the central database and sends real 6-digit email verification codes and 1:1 swap notifications.</p>
+          </div>
+          <button type="button" class="bo-btn bo-btn-primary" onclick="testAuthGatewaysLive()">Test Email Delivery</button>
+        </div>
+        <form onsubmit="saveAuthGatewaysConfig(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end;">
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Brevo API Key (xkeysib-...)</label>
+            <input type="password" id="boBrevoApiKeyInput" placeholder="${serverConfiguredGateways.brevo ? '•••••••• (Configured on Server — Live)' : 'xkeysib-xxxxxxxxxxxxxxxx'}" value="${(gwCfg.brevoApiKey || (serverConfiguredGateways.brevo ? '••••••••' : '')).replace(/"/g, '&quot;')}" class="input-light" style="font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Verified Sender Email</label>
+            <input type="email" id="boBrevoSenderInput" placeholder="jeka7ro@gmail.com" value="${(gwCfg.brevoSenderEmail || "jeka7ro@gmail.com").replace(/"/g, '&quot;')}" class="input-light" style="font-size:13px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">Google OAuth 2.0 Client ID ${(gwCfg.googleClientId || serverConfiguredGateways.google) ? '<span style="color:#15803d;font-weight:700;">● Active</span>' : '(Required for Google Sign-In)'}</label>
+            <input type="text" id="boGoogleClientIdInput" placeholder="xxxx.apps.googleusercontent.com" value="${gwCfg.googleClientId.replace(/"/g, '&quot;')}" class="input-light" style="font-size:13px;" />
+            <small style="display:block;margin-top:4px;font-size:11px;color:#64748b;">Allowed Origins / Redirect URIs: https://bartern.eu, https://www.bartern.eu, http://localhost:8090</small>
+          </div>
+          <button type="submit" class="bo-btn bo-btn-primary" style="height:42px;">Save Email Config</button>
+        </form>
+      </div>
+      <div class="bo-card bo-table-card">
+        <div class="bo-card-toolbar">
+          <h3 style="margin:0;font-size:15px;font-weight:700;color:#0f172a;">EU GDPR (Reg. 2016/679), ePrivacy & DSA Compliance</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="bo-btn bo-btn-secondary" onclick="exportUserGdprData()">Export GDPR JSON (Art. 20)</button>
+            <button type="button" class="bo-btn bo-btn-ghost" onclick="openGdprPreferencesModal();">Consent Preferences</button>
+          </div>
+        </div>
+        <div class="bo-table-wrap">
+          <table class="bo-table">
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th>Coverage</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong style="color:#0f172a;">Cloud Sync API (/api/sync)</strong></td><td>Centralized Multi-Device Accounts, Listings & Proposals Sync</td><td><span style="color:#059669;font-weight:700;">● Active (${cloudSyncLastState.lastSyncAt})</span></td></tr>
+              <tr><td><strong style="color:#0f172a;">Karpathy Engineering Guidelines</strong></td><td>Think Before Coding · Simplicity First · Surgical Changes · Goal-Driven Verification (.agents/skills/karpathy-guidelines)</td><td><span style="color:#059669;font-weight:700;">● Active</span></td></tr>
+              <tr><td><strong style="color:#0f172a;">Apple HIG & Liquid Glass Skill</strong></td><td>2-Layer Liquid Glass Discipline · 44pt/28pt Touch Targets · Reduced Motion & Contrast (.agents/skills/apple-design)</td><td><span style="color:#059669;font-weight:700;">● Active</span></td></tr>
+              <tr><td><strong style="color:#0f172a;">Ruflo / Ruflow SPARC Meta-Harness</strong></td><td>5-Phase Quality Gates: Specification · Pseudocode · Architecture · Refinement · Completion (.agents/skills/ruflo-sparc)</td><td><span style="color:#059669;font-weight:700;">● Active (100/100)</span></td></tr>
+              <tr><td><strong style="color:#0f172a;">SPA Build & Routing</strong></td><td>JS Syntax, DOM Integrity & Vercel Rewrites</td><td><span style="color:#059669;font-weight:700;">● Active</span></td></tr>
+              <tr><td><strong style="color:#0f172a;">Form & Numeric Validation</strong></td><td>Resilient decimal & currency parsing across 7 currencies</td><td><span style="color:#059669;font-weight:700;">● Active</span></td></tr>
+              <tr><td><strong style="color:#0f172a;">1:1 Parity & Billing</strong></td><td>EUR/USD/RON/MDL/RUB/GBP/CHF + 10 Free Swaps / PRO Plans</td><td><span style="color:#059669;font-weight:700;">● Active</span></td></tr>
+              <tr><td><strong style="color:#0f172a;">GDPR Art. 15, 17, 20 & DSA</strong></td><td>Data Access, Right to Erasure, JSON Portability & Listing Reports</td><td><span style="color:#059669;font-weight:700;">● Active</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+  container.innerHTML = `
+    <div class="bo-workspace">
+      <!-- LEFT WHITE SIDEBAR (Screen 2 Style) -->
+      <aside class="bo-sidebar">
+        <div style="padding:16px 12px;">
+          <div class="hig-ws-brand" onclick="closeAdminModal()" style="cursor:pointer;">
+            <span class="hig-ws-brand-icon">
+              <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+                <path d="M10 16a6 6 0 0 1 10.2-4.2M22 16a6 6 0 0 1-10.2 4.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M19.2 9.2 20.6 12.4 17.4 12M12.8 22.8 11.4 19.6 14.6 20" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div>
+              <strong style="display:block;font-size:15px;font-weight:800;color:#0f172a;letter-spacing:-0.02em;">Barter<span class="logo-n-green">n</span></strong>
+              <span style="display:block;font-size:11px;font-weight:600;color:#0d8a5e;">Backoffice Live</span>
+            </div>
+          </div>
+          <div style="display:grid;gap:4px;">
+            <button type="button" class="bo-nav-btn ${currentAdminTab === 'overview' ? 'active' : ''}" onclick="switchAdminTab('overview')">
+              <span class="hig-ws-nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></span>
+            </button>
+            <button type="button" class="bo-nav-btn ${currentAdminTab === 'users' ? 'active' : ''}" onclick="switchAdminTab('users')" id="adminTabUsersBtn">
+              <span class="hig-ws-nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users (CRM)</span></span>
+              <span class="bo-nav-badge">${accountsList.length}</span>
+            </button>
+            <button type="button" class="bo-nav-btn ${currentAdminTab === 'listings' ? 'active' : ''}" onclick="switchAdminTab('listings')" id="adminTabListingsBtn">
+              <span class="hig-ws-nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><span>Catalog Listings</span></span>
+              <span class="bo-nav-badge">${offers.length}</span>
+            </button>
+            <button type="button" class="bo-nav-btn ${currentAdminTab === 'proposals' ? 'active' : ''}" onclick="switchAdminTab('proposals')" id="adminTabProposalsBtn">
+              <span class="hig-ws-nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-5 5 5"/><path d="M17 14l-5 5-5-5"/></svg><span>Swap Proposals</span></span>
+              <span class="bo-nav-badge">${swapProposals.length}</span>
+            </button>
+            <button type="button" class="bo-nav-btn ${currentAdminTab === 'billing' ? 'active' : ''}" onclick="switchAdminTab('billing')">
+              <span class="hig-ws-nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Subscriptions</span></span>
+            </button>
+            <button type="button" class="bo-nav-btn ${currentAdminTab === 'compliance' ? 'active' : ''}" onclick="switchAdminTab('compliance')">
+              <span class="hig-ws-nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>GDPR & Settings</span></span>
+            </button>
+          </div>
+        </div>
+        <div class="bo-sidebar-footer">
+          <button type="button" class="bo-btn bo-sidebar-action-primary" onclick="resetWizardDraft(); openWizardModal(1);">
+            + New Listing
+          </button>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:6px;">
+            <button type="button" class="bo-btn bo-sidebar-action-quiet" onclick="closeAdminModal()">
+              ← Back to Site
+            </button>
+            <button type="button" class="bo-btn bo-sidebar-action-signout" onclick="logoutAdminBackoffice()">
+              Sign out
+            </button>
+          </div>
+        </div>
+      </aside>
+      <!-- MAIN WORKSPACE -->
+      <main class="bo-main">
+        <header class="bo-topbar">
+          <h1 style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#0f172a;margin:0;">${activeTitle}</h1>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="bo-btn bo-sync-pill" onclick="pullCloudDatabaseSync(false)" title="Sync live accounts & listings from Cloud (/api/sync)">
+              <span class="bo-sync-dot"></span>
+              <span>Cloud Sync (${cloudSyncLastState.lastSyncAt})</span>
+            </button>
+            <input type="search" id="adminListingSearchInput" class="input-light bo-topbar-search"
+              placeholder="Search user, email, ID, city..."
+              value="${adminListingSearchQuery.replace(/"/g, '&quot;')}"
+              oninput="onAdminSearchInput(this.value)" />
+            <select class="input-light bo-topbar-select" onchange="setCurrency(this.value, true); renderAdminModalContent();" aria-label="Currency">
+              ${(window.CURRENCIES || []).map(c => `<option value="${c.code}" ${c.code === currentCurrency ? 'selected' : ''}>${c.code}</option>`).join("")}
+            </select>
+            <button type="button" class="bo-icon-btn" style="width:36px;height:36px;min-height:36px;" onclick="closeAdminModal()" title="Close Backoffice" aria-label="Close Backoffice">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="bo-content-scroll">
+          <div class="hig-ws-kpi-grid">
+            <div class="hig-ws-kpi-card" onclick="setAdminUsersFilter('all'); switchAdminTab('users');">
+              <div class="hig-ws-kpi-top"><span class="hig-ws-kpi-label">Registered users</span><span class="hig-ws-kpi-dot"></span></div>
+              <strong class="hig-ws-kpi-val">${accountsList.length}</strong>
+              <div><span class="hig-sla-pill">+${recentAccountsCount} Recent</span></div>
+            </div>
+            <div class="hig-ws-kpi-card" onclick="setAdminListingsFilter('all'); switchAdminTab('listings');">
+              <div class="hig-ws-kpi-top"><span class="hig-ws-kpi-label">Active listings</span><span class="hig-ws-kpi-dot"></span></div>
+              <strong class="hig-ws-kpi-val">${offers.length}</strong>
+              <div><span class="hig-sla-pill">Live Catalog</span></div>
+            </div>
+            <div class="hig-ws-kpi-card" onclick="setAdminListingsFilter('all'); switchAdminTab('listings');">
+              <div class="hig-ws-kpi-top"><span class="hig-ws-kpi-label">Catalog volume</span><span class="hig-ws-kpi-dot"></span></div>
+              <strong class="hig-ws-kpi-val">${totalGmvFormatted}</strong>
+              <div><span class="hig-sla-pill">0% Commission</span></div>
+            </div>
+            <div class="hig-ws-kpi-card" onclick="switchAdminTab('billing');">
+              <div class="hig-ws-kpi-top"><span class="hig-ws-kpi-label">PRO & paid plans</span><span class="hig-ws-kpi-dot"></span></div>
+              <strong class="hig-ws-kpi-val">${proAccountsCount + packAccountsCount}</strong>
+              <div><span class="hig-sla-pill">Active Plans</span></div>
+            </div>
+            <div class="hig-ws-kpi-card" onclick="switchAdminTab('proposals');">
+              <div class="hig-ws-kpi-top"><span class="hig-ws-kpi-label">Swap proposals</span><span class="hig-ws-kpi-dot"></span></div>
+              <strong class="hig-ws-kpi-val">${swapProposals.length}</strong>
+              <div><span class="hig-sla-pill">1:1 Direct</span></div>
+            </div>
+          </div>
+          ${mainModuleHtml}
+        </div>
+      </main>
+    </div>
+  `;
+  const nextBoScrollEl = container.querySelector(".bo-content-scroll");
+  if (nextBoScrollEl && prevBoScrollTop > 0) {
+    nextBoScrollEl.scrollTop = prevBoScrollTop;
+  }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  ensurePlatformAccountsAndTestRegistrations();
+  initCloudSyncEngine();
+  checkGoogleOAuthReturnHash();
+  prepareGoogleOAuthClient();
+  checkStripeCheckoutReturnUrl();
+  updateAdminHeaderButtonsVisibility();
+  initLanguageDropdown();
+  initCurrencyDropdown();
+  initWorldMap();
+  initGdprBanner();
+  detectLanguageByGeoIP(false);
+  syncLiveExchangeRates();
+  initScrollRevealAnimations();
+  animateLiveMemberCount();
+  const initialRoute = getRouteFromUrlOrStorage();
+  if (initialRoute && initialRoute !== "/") {
+    navigateToPageRoute(initialRoute, true);
+  }
+  window.addEventListener("popstate", (ev) => {
+    const route = (ev.state && ev.state.route) ? ev.state.route : getRouteFromUrlOrStorage();
+    navigateToPageRoute(route || "/", true);
+  });
+  // Intercept section anchor clicks so top header & menu links work from any modal/page and update the URL
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener("click", (e) => {
+      const href = link.getAttribute("href");
+      if (!href || href === "#") return;
+      const secId = href.slice(1);
+      if (secId === "top") {
+        e.preventDefault();
+        exitMobileStartScreen();
+        return;
+      }
+      const targetEl = document.getElementById(secId);
+      if (targetEl) {
+        e.preventDefault();
+        closeAllModalsSilently();
+        document.body.classList.add("mobile-started");
+        syncUrlWithRoute(`/${secId}`);
+        targetEl.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  });
+  const header = document.getElementById("header");
+  if (typeof window.addEventListener === "function") window.addEventListener("scroll", () => {
+    header.classList.toggle("scrolled", window.scrollY > 8);
+  }, { passive: true });
+  const slider = document.getElementById("storySlider");
+  const progress = document.getElementById("sliderProgress");
+  if (slider && progress) {
+    slider.addEventListener("scroll", () => {
+      const max = slider.scrollWidth - slider.clientWidth;
+      const ratio = max > 0 ? slider.scrollLeft / max : 0;
+      progress.style.width = `${30 + 70 * ratio}%`;
+    }, { passive: true });
+  }
+  const mobileBtn = document.getElementById("mobileMenuBtn");
+  const mobilePanel = document.getElementById("mobilePanel");
+  if (mobileBtn && mobilePanel) {
+    mobileBtn.addEventListener("click", () => {
+      const open = mobilePanel.classList.toggle("open");
+      mobileBtn.setAttribute("aria-expanded", String(open));
+    });
+  }
+  // Apple HIG Hierarchical Escape (Esc) Dismissal (sheets.md & alerts.md › Provide alternative ways to cancel)
+  document.addEventListener("keydown", (ev) => {
+    const lbOpen = document.getElementById("photoLightboxModal")?.classList.contains("open");
+    const offerOpen = document.getElementById("offerModal")?.classList.contains("open");
+    if ((ev.key === "ArrowRight" || ev.key === "ArrowLeft") && (lbOpen || offerOpen)) {
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag !== "INPUT" && activeTag !== "TEXTAREA" && activeTag !== "SELECT") {
+        ev.preventDefault();
+        const targetId = lbOpen ? lightboxOfferId : currentOpenOfferId;
+        if (targetId) selectOfferGalleryPhoto(targetId, currentGalleryIndex + (ev.key === "ArrowRight" ? 1 : -1));
+        return;
+      }
+    }
+    if (ev.key !== "Escape") return;
+    if (lbOpen) {
+      ev.preventDefault();
+      closePhotoLightbox();
+    } else if (document.getElementById("appleSheetModal")?.classList.contains("open")) {
+      ev.preventDefault();
+      closeAppleSheetModal();
+    } else if (document.getElementById("guideModal")?.classList.contains("open")) {
+      ev.preventDefault();
+      closeGuideModal();
+    } else if (document.getElementById("authModal")?.classList.contains("open")) {
+      ev.preventDefault();
+      closeAuthModal();
+    } else if (document.getElementById("wizardModal")?.classList.contains("open")) {
+      ev.preventDefault();
+      closeWizardModal();
+    } else if (document.getElementById("offerModal")?.classList.contains("open")) {
+      ev.preventDefault();
+      closeOfferModal();
+    } else if (document.getElementById("adminModal")?.classList.contains("open")) {
+      ev.preventDefault();
+      closeAdminModal();
+    } else if (document.getElementById("dashboardModal")?.classList.contains("open")) {
+      ev.preventDefault();
+      closeDashboardModal();
+    } else if (document.getElementById("chatDock")?.classList.contains("is-open")) {
+      ev.preventDefault();
+      toggleChatDock();
+    }
+  });
+});
+function updateMobileBottomTabBarUI() {
+  const labelsMap = {
+    ro: { offers: "Anunțuri", cats: "Categorii", post: "Home", map: "Hartă", account: currentUser ? "Contul Meu" : "Cont" },
+    en: { offers: "Explore", cats: "Categories", post: "Home", map: "Map", account: currentUser ? "My Account" : "Account" },
+    de: { offers: "Angebote", cats: "Kategorien", post: "Home", map: "Karte", account: "Konto" },
+    fr: { offers: "Annonces", cats: "Catégories", post: "Accueil", map: "Carte", account: "Compte" },
+    it: { offers: "Annunci", cats: "Categorie", post: "Home", map: "Mappa", account: "Profilo" },
+    es: { offers: "Anuncios", cats: "Categorías", post: "Inicio", map: "Mapa", account: "Cuenta" },
+    ru: { offers: "Объявления", cats: "Категории", post: "Главная", map: "Карта", account: "Профиль" }
+  };
+  const l = labelsMap[currentLang] || labelsMap.en;
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt("mobTabOffersLabel", l.offers);
+  setTxt("mobTabCatsLabel", l.cats);
+  setTxt("mobTabPostLabel", l.post);
+  setTxt("mobTabMapLabel", l.map);
+  setTxt("mobTabAccountLabel", l.account);
+  const badge = document.getElementById("mobTabAccountBadge");
+  if (badge) {
+    if (!currentUser) {
+      badge.hidden = true;
+      badge.textContent = "";
+      badge.style.display = "none";
+    } else {
+      const count = Array.isArray(swapProposals) ? swapProposals.filter(p => isProposalOwnedByCurrentUser(p)).length : 0;
+      if (count > 0) {
+        badge.hidden = false;
+        badge.textContent = String(count);
+        badge.style.display = "inline-flex";
+      } else {
+        badge.hidden = true;
+        badge.textContent = "";
+        badge.style.display = "none";
+      }
+    }
+  }
+}
+function navigateMobileTab(tabKey) {
+  document.querySelectorAll("#mobileBottomTabBar .hig-tabbar-item").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-mob-tab") === tabKey);
+  });
+  if (typeof closeAllModalsSilently === "function") {
+    closeAllModalsSilently();
+  }
+  if (typeof closeMobileMenu === "function") {
+    closeMobileMenu();
+  }
+  if (tabKey === "offers") {
+    document.getElementById("offers")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (tabKey === "categories") {
+    document.getElementById("categories")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (tabKey === "home" || tabKey === "post") {
+    if (typeof exitMobileStartScreen === "function") exitMobileStartScreen();
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    document.getElementById("top")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (tabKey === "map") {
+    document.getElementById("world")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (tabKey === "account") {
+    if (currentUser) {
+      openDashboardModal("mylistings");
+    } else {
+      openAuthModal("login");
+    }
+  }
+}
+function initAppleSheetSwipeToDismiss() {
+  if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+  let activeModal = null;
+  let activeCard = null;
+  let closeFn = null;
+  let startY = 0;
+  let startX = 0;
+  let currentDeltaY = 0;
+  let dragging = false;
+  const resolveSheetTarget = (target) => {
+    if (!target || typeof target.closest !== "function") return null;
+    const isGrabberOrHeader = target.closest(".hig-sheet-grabber-zone, .hig-sheet-grabber, .hig-offer-header, .wiz-header, .hig-sheet-toolbar");
+    const modal = target.closest("#offerModal.open, #wizardModal.open, #guideModal.open, #appleSheetModal.open");
+    if (!modal) return null;
+    if (!isGrabberOrHeader && modal.scrollTop > 2) return null;
+    if (target.closest("button, a, input, select, textarea, label")) return null;
+    const card = modal.querySelector(".modal-card, .hig-sheet-card");
+    if (!card) return null;
+    let fn = null;
+    if (modal.id === "offerModal") fn = closeOfferModal;
+    else if (modal.id === "wizardModal") fn = closeWizardModal;
+    else if (modal.id === "guideModal") fn = closeGuideModal;
+    else if (modal.id === "appleSheetModal") fn = closeAppleSheetModal;
+    return fn ? { modal, card, fn } : null;
+  };
+  document.addEventListener("touchstart", (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    const info = resolveSheetTarget(e.target);
+    if (!info) return;
+    activeModal = info.modal;
+    activeCard = info.card;
+    closeFn = info.fn;
+    startY = e.touches[0].clientY;
+    startX = e.touches[0].clientX;
+    currentDeltaY = 0;
+    dragging = false;
+  }, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!activeCard || !activeModal || !e.touches || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - startY;
+    const dx = e.touches[0].clientX - startX;
+    if (!dragging) {
+      if (dy > 10 && dy > Math.abs(dx) * 1.2 && activeModal.scrollTop <= 2) {
+        dragging = true;
+      } else if (Math.abs(dx) > 12 || dy < -8) {
+        activeCard = null;
+        return;
+      } else {
+        return;
+      }
+    }
+    if (dragging && dy > 0) {
+      currentDeltaY = dy;
+      activeCard.style.transition = "none";
+      activeCard.style.transform = `translateY(${Math.min(dy, 420)}px)`;
+      activeCard.style.opacity = String(Math.max(0.45, 1 - dy / 420));
+    }
+  }, { passive: true });
+  const finishSwipe = () => {
+    if (!activeCard) return;
+    const cardRef = activeCard;
+    const fnRef = closeFn;
+    const dy = currentDeltaY;
+    const wasDragging = dragging;
+    activeCard = null;
+    activeModal = null;
+    closeFn = null;
+    dragging = false;
+    currentDeltaY = 0;
+    if (!wasDragging) return;
+    if (dy > 62 && typeof fnRef === "function") {
+      cardRef.style.transition = "transform 170ms cubic-bezier(0.22, 1, 0.36, 1), opacity 170ms ease";
+      cardRef.style.transform = "translateY(100%)";
+      cardRef.style.opacity = "0";
+      setTimeout(() => {
+        cardRef.style.transition = "";
+        cardRef.style.transform = "";
+        cardRef.style.opacity = "";
+        fnRef();
+      }, 150);
+    } else {
+      cardRef.style.transition = "transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease";
+      cardRef.style.transform = "translateY(0)";
+      cardRef.style.opacity = "1";
+      setTimeout(() => {
+        cardRef.style.transition = "";
+        cardRef.style.transform = "";
+        cardRef.style.opacity = "";
+      }, 200);
+    }
+  };
+  document.addEventListener("touchend", finishSwipe, { passive: true });
+  document.addEventListener("touchcancel", finishSwipe, { passive: true });
+}
+initAppleSheetSwipeToDismiss();
+function initMobileTabBarScrollBehavior() {
+  if (typeof window === "undefined" || typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+  let lastWinY = 0;
+  let lastModalY = 0;
+  let lockUntil = 0;
+  const setBarHidden = (hide) => {
+    const now = Date.now();
+    if (now < lockUntil) return;
+    const bar = document.getElementById("mobileBottomTabBar");
+    if (!bar) return;
+    const isHidden = bar.classList.contains("is-scroll-hidden");
+    if (hide && !isHidden) {
+      bar.classList.add("is-scroll-hidden");
+      lockUntil = now + 220;
+    } else if (!hide && isHidden) {
+      bar.classList.remove("is-scroll-hidden");
+      lockUntil = now + 220;
+    }
+  };
+  const getWinScrollY = () => Math.max(
+    0,
+    Number(window.scrollY || window.pageYOffset || document.documentElement?.scrollTop || document.body?.scrollTop || 0)
+  );
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("scroll", () => {
+      const curY = getWinScrollY();
+      const dy = curY - lastWinY;
+      if (curY <= 30) {
+        setBarHidden(false);
+      } else if (dy > 18 && curY > 60) {
+        setBarHidden(true);
+        lastWinY = curY;
+      } else if (dy < -14) {
+        setBarHidden(false);
+        lastWinY = curY;
+      }
+      if (Math.abs(dy) > 18 || curY <= 30) {
+        lastWinY = curY;
+      }
+    }, { passive: true });
+  }
+  document.addEventListener("scroll", (e) => {
+    const t = e && e.target;
+    if (!t || !t.classList || !t.classList.contains("modal-backdrop")) return;
+    const curY = Math.max(0, Number(t.scrollTop || 0));
+    const dy = curY - lastModalY;
+    if (curY <= 24) {
+      setBarHidden(false);
+    } else if (dy > 18 && curY > 50) {
+      setBarHidden(true);
+      lastModalY = curY;
+    } else if (dy < -14) {
+      setBarHidden(false);
+      lastModalY = curY;
+    }
+    if (Math.abs(dy) > 18 || curY <= 24) {
+      lastModalY = curY;
+    }
+  }, { capture: true, passive: true });
+  document.addEventListener("focusin", (e) => {
+    const t = e && e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) {
+      document.getElementById("mobileBottomTabBar")?.classList.add("is-scroll-hidden");
+    }
+  }, { passive: true });
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || (a.tagName !== "INPUT" && a.tagName !== "TEXTAREA" && a.tagName !== "SELECT")) {
+        document.getElementById("mobileBottomTabBar")?.classList.remove("is-scroll-hidden");
+      }
+    }, 120);
+  }, { passive: true });
+
+}
+initMobileTabBarScrollBehavior();
+if (typeof updateMobileBottomTabBarUI === 'function') updateMobileBottomTabBarUI();

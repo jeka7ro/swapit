@@ -1,23 +1,8 @@
-## [2026-12-02] — Eliminare Paragraf Subtitlu `.hero .lead` (`?v=131`)
+## [2026-12-02] — Restaurare Completă `app.js` (10,972 Linii) după Trunchiere Buffer Editor (`?v=131`)
 - **Autor**: Agent Paperclip
 - **Descriere modificare**:
-  - Eliminat paragraful descriptiv `<p class="lead" data-i18n="heroLead">` de sub titlul Hero (`index.html`), confirmând și eliminarea `.hero-actions` (`Register · 10 free swaps`, `Post Swap or Sale Ad`, `Explore live offers`) și a `.hero-quick-tags`. Actualizat cache-buster `?v=131`.
-- **Fișiere atinse**: `index.html`, `.agents/CHANGELOG.md`
-- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
-
-## [2026-12-02] — Simplificare Hero: Eliminare Tag-uri Rapide și Cele 3 Butoane Redundante (`?v=130`)
-- **Autor**: Agent Paperclip
-- **Descriere modificare**:
-  - Eliminate `.hero-quick-tags` (cele 6 tag-uri `iPhone`, `iPad`, `MacBook`, `House / Villa`, `Apartment`, `BMW / Cars`) și `.hero-actions` (cele 3 butoane `Register · 10 free swaps`, `Post Swap or Sale Ad`, `Explore live offers`) din secțiunea Hero (`index.html`), păstrând Hero curat cu Titlu, bara de Search, cardul cu membri (`.stat-card`) și bara `.hero-matcher` (`I have to offer`).
-  - Ajustat spațierea `.hero-smart-search-wrap` (`margin: 22px 0 4px`) în `styles.css` și actualizat cache-buster `?v=130`.
-- **Fișiere atinse**: `index.html`, `styles.css`, `.agents/CHANGELOG.md`
-- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
-
-## [2026-12-02] — Evidențiere Literă `n` Verde în Wordmark-ul `Bartern` (`?v=129`)
-- **Autor**: Agent Paperclip
-- **Descriere modificare**:
-  - Evidențiată litera finală **`n`** în verde (`.logo-n-green`: `#16a34a` pe fundal luminos în header, dashboard și backoffice sidebar; `#4ade80` pe fundal închis în footer și backoffice login; `rgba(74, 222, 128, 0.24)` pe `.wordmark` din footer) în `Barter` + `n` (`index.html`, `styles.css`, `tahoe-skin.css`, `app.js`), păstrând exact `textContent === "Bartern"`. Actualizat cache-buster `?v=129`.
-- **Fișiere atinse**: `index.html`, `styles.css`, `tahoe-skin.css`, `app.js`, `.agents/CHANGELOG.md`
+  - Restaurată integral secțiunea de la linia 9166 până la sfârșit (`10,972` linii) în `app.js` din `22552e8`, păstrând fluxul real Google OAuth (`applyMergedCloudState`, `checkGoogleOAuthReturnHash`, `prepareGoogleOAuthClient`, Backoffice Gateways UI) și wordmark-ul `Barter` + `n` verde în Backoffice.
+- **Fișiere atinse**: `app.js`, `.agents/CHANGELOG.md`
 - **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
 
 ## [2026-12-02] — Eliminare Paragraf Subtitlu `.hero .lead` (`?v=131`)
