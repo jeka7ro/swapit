@@ -259,6 +259,9 @@ def sanitize_state_for_client(state):
         if not s:
             continue
         safe_gw[gk] = "••••••••" if gk in SECRET_GW_KEYS else s
+    env_google_cid = (os.environ.get("GOOGLE_CLIENT_ID") or os.environ.get("NEXT_PUBLIC_GOOGLE_CLIENT_ID") or "").strip()
+    if not safe_gw.get("googleClientId") and env_google_cid:
+        safe_gw["googleClientId"] = env_google_cid
     return {
         "version": state.get("version", 1),
         "updatedAt": state.get("updatedAt", datetime.now(timezone.utc).isoformat()),
@@ -603,6 +606,88 @@ class ChangeIt4MeHandler(SimpleHTTPRequestHandler):
                 valid = bool(isinstance(acc, dict) and verify_user_password_server(email_key, pwd, acc.get("password")))
                 safe_acc = {k: v for k, v in acc.items() if k != "password"} if (valid and isinstance(acc, dict)) else None
                 body = json.dumps({"ok": True, "action": "user_login", "authenticated": valid, "account": safe_acc}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if isinstance(incoming, dict) and incoming.get("action") == "google_verify_token":
+                access_tok = str(incoming.get("accessToken") or "").strip()
+                id_tok = str(incoming.get("idToken") or "").strip()
+                saved_gw = current.get("authGateways") or {}
+                expected_cid = (
+                    str(saved_gw.get("googleClientId") or "")
+                    or os.environ.get("GOOGLE_CLIENT_ID", "")
+                    or os.environ.get("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "")
+                ).strip()
+                profile_email = ""
+                profile_name = ""
+                verified_ok = False
+                try:
+                    if access_tok:
+                        info_req = urllib.request.Request(
+                            f"https://oauth2.googleapis.com/tokeninfo?access_token={urllib.parse.quote(access_tok)}",
+                            headers={"User-Agent": "Bartern/1.0"},
+                        )
+                        user_req = urllib.request.Request(
+                            "https://www.googleapis.com/oauth2/v3/userinfo",
+                            headers={"Authorization": f"Bearer {access_tok}", "User-Agent": "Bartern/1.0"},
+                        )
+                        with urllib.request.urlopen(info_req, timeout=6) as ir, urllib.request.urlopen(user_req, timeout=6) as ur:
+                            tok_meta = json.loads(ir.read().decode("utf-8"))
+                            usr_meta = json.loads(ur.read().decode("utf-8"))
+                        aud_ok = (not expected_cid) or (tok_meta.get("aud") == expected_cid or tok_meta.get("azp") == expected_cid)
+                        ev_ok = usr_meta.get("email_verified") in (True, "true")
+                        if aud_ok and ev_ok and usr_meta.get("email"):
+                            profile_email = str(usr_meta.get("email")).strip().lower()
+                            profile_name = str(usr_meta.get("name") or usr_meta.get("given_name") or profile_email.split("@")[0]).strip()[:80]
+                            verified_ok = True
+                    elif id_tok:
+                        info_req = urllib.request.Request(
+                            f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_tok)}",
+                            headers={"User-Agent": "Bartern/1.0"},
+                        )
+                        with urllib.request.urlopen(info_req, timeout=6) as ir:
+                            tok_meta = json.loads(ir.read().decode("utf-8"))
+                        aud_ok = (not expected_cid) or (tok_meta.get("aud") == expected_cid)
+                        ev_ok = tok_meta.get("email_verified") in (True, "true")
+                        if aud_ok and ev_ok and tok_meta.get("email"):
+                            profile_email = str(tok_meta.get("email")).strip().lower()
+                            profile_name = str(tok_meta.get("name") or tok_meta.get("given_name") or profile_email.split("@")[0]).strip()[:80]
+                            verified_ok = True
+                except Exception:
+                    verified_ok = False
+
+                if not verified_ok or not profile_email or profile_email in ("__proto__", "constructor", "prototype"):
+                    body = json.dumps({"ok": False, "action": "google_verify_token", "authenticated": False, "error": "Invalid Google OAuth token"}).encode("utf-8")
+                    self.send_response(401)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+
+                accs = current.setdefault("accounts", {})
+                ex = accs.get(profile_email) if isinstance(accs.get(profile_email), dict) else {}
+                merged_acc = {
+                    **ex,
+                    "name": ex.get("name") or profile_name or profile_email.split("@")[0],
+                    "email": profile_email,
+                    "emailVerified": True,
+                    "kycVerified": True,
+                    "authProvider": "google",
+                    "plan": ex.get("plan") or "starter",
+                    "freeSwaps": ex.get("freeSwaps") if isinstance(ex.get("freeSwaps"), (int, float)) else 10,
+                    "role": ex.get("role") or "member",
+                    "registeredAt": ex.get("registeredAt") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
+                }
+                accs[profile_email] = merged_acc
+                current["updatedAt"] = datetime.now(timezone.utc).isoformat()
+                write_db(current)
+                safe_acc = {k: v for k, v in merged_acc.items() if k != "password"}
+                body = json.dumps({"ok": True, "action": "google_verify_token", "authenticated": True, "account": safe_acc}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))

@@ -76,6 +76,10 @@ function sanitizeStateForClient(state) {
     if (!s) return;
     safeGateways[gk] = SECRET_GW_KEYS.includes(gk) ? "••••••••" : s;
   });
+  const envGoogleClientId = String(process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "").trim();
+  if (!safeGateways.googleClientId && envGoogleClientId) {
+    safeGateways.googleClientId = envGoogleClientId;
+  }
   return {
     version: state.version || 1,
     updatedAt: state.updatedAt || new Date().toISOString(),
@@ -778,6 +782,85 @@ module.exports = async function handler(req, res) {
         ok: true,
         action: "user_login",
         authenticated: valid,
+        account: safeAcc
+      }));
+    }
+
+    if (bodyObj && bodyObj.action === "google_verify_token") {
+      const accessToken = String(bodyObj.accessToken || "").trim();
+      const idToken = String(bodyObj.idToken || "").trim();
+      const savedGw = currentState.authGateways || {};
+      const expectedClientId = String(
+        savedGw.googleClientId || process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ""
+      ).trim();
+
+      let profileEmail = "";
+      let profileName = "";
+      let verifiedOk = false;
+
+      if (typeof fetch === "function" && (accessToken || idToken)) {
+        try {
+          if (accessToken) {
+            const [infoResp, userResp] = await Promise.all([
+              fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`),
+              fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+                headers: { Authorization: `Bearer ${accessToken}` }
+              })
+            ]);
+            const tokenMeta = infoResp.ok ? await infoResp.json() : null;
+            const userMeta = userResp.ok ? await userResp.json() : null;
+            const audMatch = !expectedClientId || (tokenMeta && (tokenMeta.aud === expectedClientId || tokenMeta.azp === expectedClientId));
+            const ev = userMeta && (userMeta.email_verified === true || userMeta.email_verified === "true");
+            if (tokenMeta && userMeta && audMatch && ev && userMeta.email) {
+              profileEmail = String(userMeta.email).trim().toLowerCase();
+              profileName = String(userMeta.name || userMeta.given_name || profileEmail.split("@")[0]).trim().slice(0, 80);
+              verifiedOk = true;
+            }
+          } else if (idToken) {
+            const infoResp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+            const tokenMeta = infoResp.ok ? await infoResp.json() : null;
+            const audMatch = !expectedClientId || (tokenMeta && tokenMeta.aud === expectedClientId);
+            const ev = tokenMeta && (tokenMeta.email_verified === true || tokenMeta.email_verified === "true");
+            if (tokenMeta && audMatch && ev && tokenMeta.email) {
+              profileEmail = String(tokenMeta.email).trim().toLowerCase();
+              profileName = String(tokenMeta.name || tokenMeta.given_name || profileEmail.split("@")[0]).trim().slice(0, 80);
+              verifiedOk = true;
+            }
+          }
+        } catch (err) { }
+      }
+
+      if (!verifiedOk || !profileEmail || ["__proto__", "constructor", "prototype"].includes(profileEmail)) {
+        res.statusCode = 401;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        return res.end(JSON.stringify({ ok: false, action: "google_verify_token", authenticated: false, error: "Invalid Google OAuth token" }));
+      }
+
+      currentState.accounts = currentState.accounts || {};
+      const existing = currentState.accounts[profileEmail] || {};
+      const mergedAcc = {
+        ...existing,
+        name: existing.name || profileName || profileEmail.split("@")[0],
+        email: profileEmail,
+        emailVerified: true,
+        kycVerified: true,
+        authProvider: "google",
+        plan: existing.plan || "starter",
+        freeSwaps: typeof existing.freeSwaps === "number" ? existing.freeSwaps : 10,
+        role: existing.role || "member",
+        registeredAt: existing.registeredAt || new Date().toISOString().slice(0, 16).replace("T", " ")
+      };
+      currentState.accounts[profileEmail] = mergedAcc;
+      currentState.updatedAt = new Date().toISOString();
+      await writeKvState(req, currentState);
+
+      const { password, ...safeAcc } = mergedAcc;
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      return res.end(JSON.stringify({
+        ok: true,
+        action: "google_verify_token",
+        authenticated: true,
         account: safeAcc
       }));
     }

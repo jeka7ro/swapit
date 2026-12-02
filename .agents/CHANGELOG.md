@@ -1,3 +1,80 @@
+## [2026-12-02] — Eliminare Paragraf Subtitlu `.hero .lead` (`?v=131`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Eliminat paragraful descriptiv `<p class="lead" data-i18n="heroLead">` de sub titlul Hero (`index.html`), confirmând și eliminarea `.hero-actions` (`Register · 10 free swaps`, `Post Swap or Sale Ad`, `Explore live offers`) și a `.hero-quick-tags`. Actualizat cache-buster `?v=131`.
+- **Fișiere atinse**: `index.html`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
+
+## [2026-12-02] — Simplificare Hero: Eliminare Tag-uri Rapide și Cele 3 Butoane Redundante (`?v=130`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Eliminate `.hero-quick-tags` (cele 6 tag-uri `iPhone`, `iPad`, `MacBook`, `House / Villa`, `Apartment`, `BMW / Cars`) și `.hero-actions` (cele 3 butoane `Register · 10 free swaps`, `Post Swap or Sale Ad`, `Explore live offers`) din secțiunea Hero (`index.html`), păstrând Hero curat cu Titlu, bara de Search, cardul cu membri (`.stat-card`) și bara `.hero-matcher` (`I have to offer`).
+  - Ajustat spațierea `.hero-smart-search-wrap` (`margin: 22px 0 4px`) în `styles.css` și actualizat cache-buster `?v=130`.
+- **Fișiere atinse**: `index.html`, `styles.css`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
+
+## [2026-12-02] — Evidențiere Literă `n` Verde în Wordmark-ul `Bartern` (`?v=129`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Evidențiată litera finală **`n`** în verde (`.logo-n-green`: `#16a34a` pe fundal luminos în header, dashboard și backoffice sidebar; `#4ade80` pe fundal închis în footer și backoffice login; `rgba(74, 222, 128, 0.24)` pe `.wordmark` din footer) în `Barter` + `n` (`index.html`, `styles.css`, `tahoe-skin.css`, `app.js`), păstrând exact `textContent === "Bartern"`. Actualizat cache-buster `?v=129`.
+- **Fișiere atinse**: `index.html`, `styles.css`, `tahoe-skin.css`, `app.js`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
+
+## [2026-12-02] — Eliminare Paragraf Subtitlu `.hero .lead` (`?v=131`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Eliminat paragraful descriptiv `<p class="lead" data-i18n="heroLead">` de sub titlul Hero (`index.html`), confirmând și eliminarea `.hero-actions` (`Register · 10 free swaps`, `Post Swap or Sale Ad`, `Explore live offers`) și a `.hero-quick-tags`. Actualizat cache-buster `?v=131`.
+- **Fișiere atinse**: `index.html`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
+
+## [2026-12-02] — Simplificare Hero: Eliminare Tag-uri Rapide și Cele 3 Butoane Redundante (`?v=130`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Eliminate `.hero-quick-tags` (cele 6 tag-uri `iPhone`, `iPad`, `MacBook`, `House / Villa`, `Apartment`, `BMW / Cars`) și `.hero-actions` (cele 3 butoane `Register · 10 free swaps`, `Post Swap or Sale Ad`, `Explore live offers`) din secțiunea Hero (`index.html`), păstrând Hero curat cu Titlu, bara de Search, cardul cu membri (`.stat-card`) și bara `.hero-matcher` (`I have to offer`).
+  - Ajustat spațierea `.hero-smart-search-wrap` (`margin: 22px 0 4px`) în `styles.css` și actualizat cache-buster `?v=130`.
+- **Fișiere atinse**: `index.html`, `styles.css`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
+
+## [2026-12-02] — Evidențiere Literă `n` Verde în Wordmark-ul `Bartern` (`?v=129`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Evidențiată litera finală **`n`** în verde (`.logo-n-green`: `#16a34a` pe fundal luminos în header, dashboard și backoffice sidebar; `#4ade80` pe fundal închis în footer și backoffice login; `rgba(74, 222, 128, 0.24)` pe `.wordmark` din footer) în `Barter` + `n` (`index.html`, `styles.css`, `tahoe-skin.css`, `app.js`), păstrând exact `textContent === "Bartern"`. Actualizat cache-buster `?v=129`.
+- **Fișiere atinse**: `index.html`, `styles.css`, `tahoe-skin.css`, `app.js`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
+
+## [2026-12-02] — Eliminare Filtru Verde de pe Poza Hero (Poză Naturală + Accente Verzi Clare, `?v=128`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Eliminată complet tenta verde de pe overlay-ul fotografiei `.hero::after` (`styles.css` desktop și `tahoe-skin.css` mobil) și restaurat gradientul neutru discret de contrast jos (`rgba(6, 12, 10, 0.08 -> 0.84)`) + sticla fumurie neutră pe `.hero-kicker`, `.hero-qtag`, `.stat-card` și `.hero-matcher`, astfel încât fotografia casei să rămână 100% naturală.
+  - Păstrate în verdele botanic nou doar logo-ul, butoanele principale (`.btn-mint`, `.pill-btn-mint`), evidențierea `.hero h1 em` (`#86efac` → `#4ade80`), bulina `.hero-kicker-dot` și numărul din `.stat-card`. Atualizat cache-buster la `?v=128`.
+- **Fișiere atinse**: `styles.css`, `tahoe-skin.css`, `index.html`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
+
+## [2026-12-02] — Eliminare Fake Gmail Modal + Flux Real Google OAuth 2.0 (`api/sync.js`, `dev_server.py`, `app.js`, `index.html`, `styles.css`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  1. **Eliminare completă a formularului fallback fake `#modalGoogleForm` (`your.name@gmail.com`)** din `index.html`, `app.js`: autentificarea cu Google nu mai deschide niciodată un formular fals care cere adresă `@gmail.com`.
+  2. **Integrare Google OAuth 2.0 Reală (Popup GIS + Redirect Fallback + Verificare Backend)**:
+     - Expus automat `process.env.GOOGLE_CLIENT_ID` din Vercel / mediu în `sanitizeStateForClient` (`api/sync.js` & `dev_server.py`).
+     - Adăugat endpoint `POST /api/sync` `action: "google_verify_token"` în `api/sync.js` și `dev_server.py` care verifică token-ul direct cu serverele Google (`oauth2.googleapis.com/tokeninfo` + `googleapis.com/oauth2/v3/userinfo`, `email_verified`, potrivire `aud`/`azp`) și activează/sincronizează contul în cloud fără parolă expusă.
+     - Adăugat `prepareGoogleOAuthClient()`, `startGoogleRedirectFlow()`, `checkGoogleOAuthReturnHash()` și `completeGoogleTokenSignIn()` în `app.js` (deschidere sincronă a popup-ului oficial Google `select_account` la click sau redirect direct către `accounts.google.com/o/oauth2/v2/auth` dacă scriptul GIS este blocat, plus mesaj onest când `GOOGLE_CLIENT_ID` lipsește încă din configurare).
+  3. **Fix suprapunere titlu `✕` în `#authModal` (`styles.css`)**:
+     - Adăugat `padding-right: 44px; overflow-wrap: break-word;` pe `.glass-auth-heading` pentru ca titlurile lungi (ex. *„Continuă cu Google”*) să nu se suprapună peste butonul `✕` `.glass-auth-close`.
+- **Fișiere atinse**: `api/sync.js`, `dev_server.py`, `app.js`, `index.html`, `styles.css`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)` + `google_verify_token 401 reject test PASS`
+
+## [2026-12-02] — Paletă Verde Botanic Nouă pentru Logo, Hero și Butoane Principale (`?v=127`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  1. **Logo `Bartern` (`index.html`, `app.js`)**:
+     - Actualizate favicon-urile (`icon`, `apple-touch-icon`) la `#15803d` și cele 5 embleme SVG circulare (Header, Footer, Wizard, Mobile Tabbar și Backoffice Login) cu gradient verde botanic `#16a34a` → `#15803d` → `#14532d` (cu ID-uri unice `barternLogoHdr`, `barternLogoFtr`, `barternLogoWiz`, `barternLogoTab`, `barternLogoBo`) păstrând săgețile albe `#ffffff`.
+  2. **Butoane Principale (`styles.css`, `tahoe-skin.css`)**:
+     - Actualizate butoanele primare (`.btn-mint`, `.pill-btn-mint`, `.swap-btn-primary`, `.bo-btn-primary`, `.bo-btn-mint`, `.service .go`, `#dashboardModal/#offerModal/#wizardModal/#guideModal .btn-mint`) de la teal `#0d8a5e` (`4.36:1`) la verde pur `#15803d` → `#147136` (**`5.02:1`+ contrast WCAG AA** cu text `#ffffff`), hover `#166534` (`7.13:1`), pressed `#14532d` (`9.11:1`) și shimmer `.ani1::after` armonizat (`#86efac` / `#4ade80`).
+  3. **Secțiunea Hero (`styles.css`, `tahoe-skin.css`, `index.html`)**:
+     - Actualizat fundalul `.hero` și overlay-ul `.hero::after` (desktop + mobil) către verde pădure intens (`#052e16` / `rgba(5, 46, 22, ...)` + accente radiale `#22c55e` / `#15803d`), `.hero-kicker`, `.hero-kicker-dot` (`#4ade80`), `.hero h1 em` (`#bbf7d0` → `#ffffff` → `#4ade80`), `.stat-card`, `.hero-matcher`, `.hero-qtag` și cache-buster `?v=127`.
+- **Fișiere atinse**: `index.html`, `styles.css`, `tahoe-skin.css`, `app.js`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports Mobile/Tablet/PC Desktop PASS (0 issues)`
+
 ## [2026-12-02] — Lansare Brand `Bartern` & Domeniu `bartern.eu` + Paritate 100% pe 12 Limbi (`?v=126`)
 - **Autor**: Agent Paperclip
 - **Descriere modificare**:

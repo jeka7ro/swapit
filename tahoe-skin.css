@@ -7,7 +7,7 @@
   --hig-glass-blur-regular: blur(24px) saturate(140%);
   --hig-glass-blur-clear: blur(14px) saturate(135%);
   --hig-glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  --hig-focus-ring: 0 0 0 3px rgba(169, 255, 202, 0.52);
+  --hig-focus-ring: 0 0 0 3px rgba(74, 222, 128, 0.45);
   --hig-spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --hig-hit-mobile: 44px;
   --hig-hit-desktop: 28px;
@@ -58,14 +58,23 @@ h3 em,
   color: #6ee7b7 !important;
 }
 
+.hero h1 em {
+  background: linear-gradient(90deg, #86efac 0%, #4ade80 50%, #a7f3d0 100%) !important;
+  background-size: 200% auto !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: #4ade80 !important;
+}
+
 .hero-kicker {
   color: #ffffff !important;
-  background: rgba(12, 34, 30, 0.72) !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  background: rgba(12, 18, 16, 0.58) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
 }
 
 .hero-kicker-dot {
-  background: #34d399 !important;
+  background: #4ade80 !important;
 }
 
 /* Eliminare completă fonturi robotizate / monospace și aliniere numerică tabelară Apple */
@@ -768,15 +777,15 @@ tbody td {
 }
 
 .bo-btn-primary {
-  background: #0d8a5e !important;
+  background: linear-gradient(180deg, #15803d 0%, #147136 100%) !important;
   color: #ffffff !important;
-  border-color: #0b7a53 !important;
+  border-color: #136b34 !important;
   font-weight: 650 !important;
-  box-shadow: 0 2px 6px rgba(13, 138, 94, 0.18);
+  box-shadow: 0 2px 8px rgba(21, 128, 61, 0.24);
 }
 
 .bo-btn-primary:hover {
-  background: #0a754f !important;
+  background: #166534 !important;
   color: #ffffff !important;
 }
 
@@ -803,14 +812,14 @@ tbody td {
 }
 
 .bo-btn-mint {
-  background: #0d8a5e;
+  background: linear-gradient(180deg, #15803d 0%, #147136 100%);
   color: #ffffff;
-  border-color: #0b7a53;
+  border-color: #136b34;
   font-weight: 650;
 }
 
 .bo-btn-mint:hover {
-  background: #0a754f;
+  background: #166534;
   color: #ffffff;
 }
 
@@ -1341,19 +1350,19 @@ button:not(.offer-list-item):not(.wiz-cat-card):not(.smart-dd-item):not(.mobile-
 }
 
 .swap-card-footer .btn.swap-btn-primary {
-  background: #0d8a5e !important;
+  background: linear-gradient(180deg, #15803d 0%, #147136 100%) !important;
   color: #ffffff !important;
-  border: 1px solid #0b7a53 !important;
+  border: 1px solid #136b34 !important;
   border-radius: 999px !important;
   height: 42px !important;
   min-height: 42px !important;
   font-size: 13px !important;
   font-weight: 650 !important;
-  box-shadow: 0 2px 6px rgba(13, 138, 94, 0.18) !important;
+  box-shadow: 0 3px 10px rgba(21, 128, 61, 0.22) !important;
 }
 
 .swap-card-footer .btn.swap-btn-primary:hover {
-  background: #0a754f !important;
+  background: #166534 !important;
   color: #ffffff !important;
 }
 
@@ -1955,6 +1964,17 @@ input.hig-field-invalid,
   color: #ffffff !important;
 }
 
+.matcher-swap-icon,
+.stat-card .avatars .more,
+.btn-dark .arrow {
+  background: #15803d !important;
+  color: #ffffff !important;
+}
+
+.matcher-swap-icon:hover {
+  background: #166534 !important;
+}
+
 /* ============================================================================
    APPLE HIG OFFER MODAL, UNIFIED SWAP/BUY CARDS & PARITY DROPLIST
    ============================================================================ */
@@ -2371,9 +2391,9 @@ input.hig-field-invalid,
 #offerModal .btn-mint,
 #wizardModal .btn-mint,
 #guideModal .btn-mint {
-  background: #0d8a5e !important;
+  background: linear-gradient(180deg, #15803d 0%, #147136 100%) !important;
   color: #ffffff !important;
-  border: 1px solid #0b7a53 !important;
+  border: 1px solid #136b34 !important;
   font-weight: 650 !important;
 }
 
@@ -2381,7 +2401,7 @@ input.hig-field-invalid,
 #offerModal .btn-mint:hover,
 #wizardModal .btn-mint:hover,
 #guideModal .btn-mint:hover {
-  background: #0a754f !important;
+  background: #166534 !important;
   color: #ffffff !important;
 }
 
@@ -2453,11 +2473,11 @@ input.hig-field-invalid,
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: linear-gradient(145deg, #129b6b 0%, #0b7a53 100%);
+  background: linear-gradient(145deg, #16a34a 0%, #15803d 100%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 8px rgba(13, 138, 94, 0.25);
+  box-shadow: 0 3px 8px rgba(21, 128, 61, 0.25);
   flex-shrink: 0;
 }
 
@@ -2877,21 +2897,28 @@ input.hig-field-invalid,
   flex-wrap: wrap;
 }
 
-/* Screen 2 Global Button & Favorite Heart Unification (Zero Neon Mint) */
+/* Primary Bartern Leaf-Green Capsule Buttons (WCAG AA 5.02:1+ white text contrast) */
 .btn-mint,
 .pill-btn-mint,
 .service .go {
-  background: #0d8a5e !important;
+  background: linear-gradient(180deg, #15803d 0%, #147136 100%) !important;
   color: #ffffff !important;
-  border: 1px solid #0b7a53 !important;
+  border: 1px solid #136b34 !important;
   font-weight: 650 !important;
+  box-shadow: 0 4px 14px rgba(21, 128, 61, 0.24) !important;
 }
 
 .btn-mint:hover,
 .pill-btn-mint:hover,
 .service:hover .go {
-  background: #0a754f !important;
+  background: #166534 !important;
   color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(20, 83, 45, 0.30) !important;
+}
+
+.btn-mint:active:not(:disabled),
+.pill-btn-mint:active:not(:disabled) {
+  background: #14532d !important;
 }
 
 .btn-mint .arrow,
@@ -3028,9 +3055,9 @@ input.hig-field-invalid,
   .hero::after {
     background: linear-gradient(
       180deg,
-      rgba(6, 20, 18, 0.02) 0%,
-      rgba(6, 20, 18, 0.10) 48%,
-      rgba(6, 18, 16, 0.68) 100%
+      rgba(6, 12, 10, 0.02) 0%,
+      rgba(6, 12, 10, 0.10) 48%,
+      rgba(6, 12, 10, 0.68) 100%
     ) !important;
   }
 
