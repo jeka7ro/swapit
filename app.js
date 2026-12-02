@@ -554,7 +554,7 @@ function exportUserGdprData() {
     ? watchlistAlerts.filter(w => !w.email || String(w.email).trim().toLowerCase() === emailKey)
     : [];
   const payload = {
-    platform: "ChangeIt4Me Global 1:1 Exchange",
+    platform: "Bartern Global 1:1 Exchange",
     gdprArticle: "Article 15 (Right of Access) & Article 20 (Right to Data Portability)",
     exportedAt: new Date().toISOString(),
     userProfile: currentUser || null,
@@ -572,7 +572,7 @@ function exportUserGdprData() {
       const a = document.createElement("a");
       if (a && typeof a.click === "function") {
         a.href = url;
-        a.download = "changeit4me-gdpr-data.json";
+        a.download = "bartern-gdpr-data.json";
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -729,7 +729,7 @@ function getSubscriptionUiCopy() {
       proBadgeText: "PRO ∞ Nelimitat",
       swapsWord: "Schimburi",
       exhaustedToast: "! Ai epuizat cele 10 schimburi gratuite! Alege un Pachet de +15 Schimburi sau Abonamentul PRO Nelimitat.",
-      modalBadge: "Credite de Schimb & Abonament PRO · ChangeIt4Me",
+      modalBadge: "Credite de Schimb & Abonament PRO · Bartern",
       modalTitle: "Alege Pachetul de Schimburi sau Abonamentul PRO",
       modalSub: "Primele 10 schimburi sunt gratuite la înregistrare. Pentru a continua să publici anunțuri și să trimiți propuneri de schimb, alege opțiunea potrivită:",
       statusLabel: "Statusul contului tău:",
@@ -766,7 +766,7 @@ function getSubscriptionUiCopy() {
       proBadgeText: "PRO ∞ Unlimited",
       swapsWord: "Swaps",
       exhaustedToast: "! You have used all 10 free swaps! Please unlock a +15 Swap Pack or an Unlimited PRO Subscription.",
-      modalBadge: "Swap Credits & PRO Subscription · ChangeIt4Me",
+      modalBadge: "Swap Credits & PRO Subscription · Bartern",
       modalTitle: "Top Up Swap Credits or Upgrade to PRO",
       modalSub: "Your first 10 swaps are free on registration. To continue posting listings and sending swap proposals, pick a plan below:",
       statusLabel: "Your current account status:",
@@ -803,7 +803,7 @@ function getSubscriptionUiCopy() {
       proBadgeText: "PRO ∞ Unbegrenzt",
       swapsWord: "Swaps",
       exhaustedToast: "! Sie haben Ihre 10 kostenlosen Swaps verbraucht! Bitte wählen Sie ein +15 Swap-Paket oder das PRO-Abonnement.",
-      modalBadge: "Swap-Credits & PRO-Abonnement · ChangeIt4Me",
+      modalBadge: "Swap-Credits & PRO-Abonnement · Bartern",
       modalTitle: "Swap-Credits aufladen oder PRO-Abo aktivieren",
       modalSub: "Die ersten 10 Swaps sind bei der Registrierung kostenlos. Wählen Sie Ihr gewünschtes Paket für weitere Tauschgeschäfte:",
       statusLabel: "Aktueller Kontostatus:",
@@ -840,7 +840,7 @@ function getSubscriptionUiCopy() {
       proBadgeText: "PRO ∞ Illimité",
       swapsWord: "Échanges",
       exhaustedToast: "! Vous avez utilisé vos 10 échanges gratuits ! Choisissez un Pack +15 Échanges ou l'Abonnement PRO Illimité.",
-      modalBadge: "Crédits d'Échange & Abonnement PRO · ChangeIt4Me",
+      modalBadge: "Crédits d'Échange & Abonnement PRO · Bartern",
       modalTitle: "Recharger vos Crédits ou Passer à PRO",
       modalSub: "Les 10 premiers échanges sont offerts à l'inscription. Pour continuer à publier et proposer des échanges :",
       statusLabel: "Statut actuel de votre compte :",
@@ -877,7 +877,7 @@ function getSubscriptionUiCopy() {
       proBadgeText: "PRO ∞ Illimitato",
       swapsWord: "Scambi",
       exhaustedToast: "! Hai esaurito i 10 scambi gratuiti! Scegli un Pacchetto +15 Scambi o l'Abbonamento PRO Illimitato.",
-      modalBadge: "Crediti di Scambio & Abbonamento PRO · ChangeIt4Me",
+      modalBadge: "Crediti di Scambio & Abbonamento PRO · Bartern",
       modalTitle: "Ricarica Crediti o Passa a PRO Illimitato",
       modalSub: "I primi 10 scambi sono gratuiti alla registrazione. Scegli un piano per continuare:",
       statusLabel: "Stato attuale del tuo account:",
@@ -914,7 +914,7 @@ function getSubscriptionUiCopy() {
       proBadgeText: "PRO ∞ Ilimitado",
       swapsWord: "Cambios",
       exhaustedToast: "! ¡Has agotado tus 10 intercambios gratis! Elige un Paquete +15 Intercambios o la Suscripción PRO Ilimitada.",
-      modalBadge: "Créditos de Intercambio y Suscripción PRO · ChangeIt4Me",
+      modalBadge: "Créditos de Intercambio y Suscripción PRO · Bartern",
       modalTitle: "Recargar Créditos o Activar Suscripción PRO",
       modalSub: "Los primeros 10 intercambios son gratis al registrarte. Elige una opción para continuar:",
       statusLabel: "Estado actual de tu cuenta:",
@@ -951,7 +951,7 @@ function getSubscriptionUiCopy() {
       proBadgeText: "PRO ∞ Безлимит",
       swapsWord: "Обменов",
       exhaustedToast: "! Вы использовали все 10 бесплатных обменов! Выберите Пакет +15 обменов или Безлимитную подписку PRO.",
-      modalBadge: "Кредиты обмена и подписка PRO · ChangeIt4Me",
+      modalBadge: "Кредиты обмена и подписка PRO · Bartern",
       modalTitle: "Пополнить кредиты или подключить PRO",
       modalSub: "Первые 10 обменов предоставляются бесплатно при регистрации. Для продолжения выберите тариф:",
       statusLabel: "Текущий статус аккаунта:",
@@ -1114,7 +1114,7 @@ function applyPurchasedPlanLocally(chosenTier) {
   if (!currentUser) {
     activateUserAccount({
       name: "PRO Member",
-      email: "member@changeit4me.com",
+      email: "member@bartern.eu",
       country: detectedIpInfo?.countryName || "Romania",
       prefLang: currentLang,
       prefCurrency: currentCurrency,
@@ -2084,8 +2084,8 @@ function recordListingPriceChangeAndNotifyFavorites(item, oldValueEur, oldOrigin
       dispatchPartnerNotificationToServer({
         toEmail: acc.email,
         toPhone: acc.phone || "",
-        subject: `ChangeIt4Me · Favorite Price Update: ${loc.title || item.title} (${oldFormattedEur} -> ${newFormattedEur})`,
-        message: `Good news! A listing in your ChangeIt4Me Favorites ("${loc.title || item.title}" in ${item.city}, ${item.country}) changed its price from ${oldFormattedEur} to ${newFormattedEur}.`
+        subject: `Bartern · Favorite Price Update: ${loc.title || item.title} (${oldFormattedEur} -> ${newFormattedEur})`,
+        message: `Good news! A listing in your Bartern Favorites ("${loc.title || item.title}" in ${item.city}, ${item.country}) changed its price from ${oldFormattedEur} to ${newFormattedEur}.`
       });
     }
   });
@@ -4153,7 +4153,7 @@ function switchAuthTab(mode) {
       const isApple = socialAuthProvider === "apple";
       titleEl.textContent = isApple ? t("formAppleBtn") : t("formGoogleBtn");
       const gPromptMap = {
-        en: isApple ? "Select your Apple ID to sign in with 1 click:" : "Choose a Google account to continue to ChangeIt4Me:",
+        en: isApple ? "Select your Apple ID to sign in with 1 click:" : "Choose a Google account to continue to Bartern:",
         de: isApple ? "Wählen Sie Ihre Apple-ID für den 1-Klick-Login:" : "Google-Konto auswählen, um fortzufahren:",
         fr: isApple ? "Choisissez votre identifiant Apple en 1 clic :" : "Choisissez un compte Google pour continuer :",
         it: isApple ? "Scegli il tuo Apple ID per accedere in 1 clic:" : "Scegli un account Google per continuare:",
@@ -5152,7 +5152,7 @@ function editListingInWizard(offerId) {
     lat: item.lat,
     lng: item.lng,
     owner: item.owner || (currentUser ? currentUser.name : "Verified Member"),
-    email: item.ownerEmail || (currentUser ? currentUser.email : "verified@changeit4me.eu"),
+    email: item.ownerEmail || (currentUser ? currentUser.email : "verified@bartern.eu"),
     phone: currentUser ? currentUser.phone : ""
   };
   wizStep = 2;
@@ -6537,7 +6537,7 @@ async function dispatchPartnerNotificationToServer({ toEmail, toPhone, subject, 
         action: "send_notification",
         toEmail: toEmail || "",
         toPhone: toPhone || "",
-        subject: subject || "ChangeIt4Me · New 1:1 Swap Proposal",
+        subject: subject || "Bartern · New 1:1 Swap Proposal",
         message: message || ""
       })
     });
@@ -6661,7 +6661,7 @@ function submitDirectBuyOffer(e, offerId) {
   dispatchPartnerNotificationToServer({
     toEmail: partnerContact.email,
     toPhone: partnerContact.phone,
-    subject: `ChangeIt4Me · Cash Offer (${formattedOffer}) for ${loc.title}`,
+    subject: `Bartern · Cash Offer (${formattedOffer}) for ${loc.title}`,
     message: `${senderName} (${senderContact}) sent a cash purchase offer of ${formattedOffer} (${payMethod}) for your listing "${loc.title}".${note ? " Note: " + note : ""}`
   });
   consumeFreeSwapIfLogged();
@@ -7098,7 +7098,7 @@ function submitDirectSwapProposal(e, offerId) {
   dispatchPartnerNotificationToServer({
     toEmail: partnerContact.email,
     toPhone: partnerContact.phone,
-    subject: `ChangeIt4Me · 1:1 Swap Proposal (${offeredTitle} ⇄ ${loc.title})`,
+    subject: `Bartern · 1:1 Swap Proposal (${offeredTitle} ⇄ ${loc.title})`,
     message: `${senderName} (${senderContact}) proposed a 1:1 swap: "${offeredTitle}" for your "${loc.title}" (${calcBanner}).${note ? " Note: " + note : ""}`
   });
   consumeFreeSwapIfLogged();
@@ -7296,7 +7296,7 @@ function appendProposalMessage(propId, text) {
   dispatchPartnerNotificationToServer({
     toEmail: partnerContact.email,
     toPhone: partnerContact.phone,
-    subject: `ChangeIt4Me · New Message regarding ${p.targetTitle}`,
+    subject: `Bartern · New Message regarding ${p.targetTitle}`,
     message: `${currentUser ? currentUser.name : "Swap Partner"}: "${text}" (${p.offeredItem} ⇄ ${p.targetTitle})`
   });
   activeProposalThreadId = propId;
@@ -7356,7 +7356,7 @@ function openSwapAgreementModal(propId) {
       clausesTitle: "Clauze de verificare și predare cheie-pe-cheie:",
       c1: "Ambele părți declară că sunt proprietarii de drept ai bunurilor supuse schimbului și că acestea nu sunt grevate de sarcini/datorii ascunse.",
       c2: "Verificarea tehnică/fizică a bunurilor se realizează în prezența ambelor părți înainte de predarea cheie-pe-cheie.",
-      c3: "Platforma ChangeIt4Me percepe 0% comision pentru acest schimb direct.",
+      c3: "Platforma Bartern percepe 0% comision pentru acest schimb direct.",
       printBtn: "Printează / Salvează Acordul PDF"
     },
     en: {
@@ -7371,7 +7371,7 @@ function openSwapAgreementModal(propId) {
       clausesTitle: "Inspection & Key-for-Key Handover Clauses:",
       c1: "Both parties confirm rightful ownership of the exchanged assets and declare them free of undisclosed liens or encumbrances.",
       c2: "Physical/technical inspection of both items is completed jointly prior to key-for-key handover.",
-      c3: "ChangeIt4Me charges 0% platform commission on this direct exchange.",
+      c3: "Bartern charges 0% platform commission on this direct exchange.",
       printBtn: "Print / Save Agreement as PDF"
     },
     de: {
@@ -7386,7 +7386,7 @@ function openSwapAgreementModal(propId) {
       clausesTitle: "Prüfungs- & Schlüssel-gegen-Schlüssel-Klauseln:",
       c1: "Beide Parteien bestätigen das rechtmäßige Eigentum an den Tauschobjekten sowie die Freiheit von Rechten Dritter.",
       c2: "Die technische/physische Prüfung beider Objekte erfolgt gemeinsam vor der Übergabe.",
-      c3: "ChangeIt4Me erhebt 0% Provision für diesen direkten Tausch.",
+      c3: "Bartern erhebt 0% Provision für diesen direkten Tausch.",
       printBtn: "Vertrag drucken / als PDF speichern"
     },
     fr: {
@@ -7401,7 +7401,7 @@ function openSwapAgreementModal(propId) {
       clausesTitle: "Clauses de vérification et remise clé contre clé :",
       c1: "Les deux parties attestent être les propriétaires légitimes des biens échangés, libres de tout gage ou dette cachée.",
       c2: "L'inspection physique et technique des deux biens est effectuée conjointement avant la remise.",
-      c3: "ChangeIt4Me applique 0% de commission sur cet échange direct.",
+      c3: "Bartern applique 0% de commission sur cet échange direct.",
       printBtn: "Imprimer / Enregistrer en PDF"
     },
     it: {
@@ -7416,7 +7416,7 @@ function openSwapAgreementModal(propId) {
       clausesTitle: "Clausole di verifica e consegna chiave su chiave:",
       c1: "Entrambe le parti confermano la legittima proprietà dei beni scambiati e l'assenza di vincoli o ipoteche occulte.",
       c2: "La verifica tecnica e fisica dei beni viene effettuata congiuntamente prima della consegna.",
-      c3: "ChangeIt4Me applica lo 0% di commissione su questo scambio diretto.",
+      c3: "Bartern applica lo 0% di commissione su questo scambio diretto.",
       printBtn: "Stampa / Salva Accordo in PDF"
     },
     es: {
@@ -7431,7 +7431,7 @@ function openSwapAgreementModal(propId) {
       clausesTitle: "Cláusulas de revisión y entrega llave por llave:",
       c1: "Ambas partes confirman la propiedad legítima de los bienes intercambiados y que están libres de cargas ocultas.",
       c2: "La inspección técnica y física de ambos bienes se realiza conjuntamente antes de la entrega.",
-      c3: "ChangeIt4Me cobra 0% de comisión por este intercambio directo.",
+      c3: "Bartern cobra 0% de comisión por este intercambio directo.",
       printBtn: "Imprimir / Guardar Acuerdo en PDF"
     },
     ru: {
@@ -7446,7 +7446,7 @@ function openSwapAgreementModal(propId) {
       clausesTitle: "Условия проверки и передачи ключ-в-ключ:",
       c1: "Обе стороны подтверждают законное право собственности на обмениваемые объекты и отсутствие скрытых обременений.",
       c2: "Техническая и физическая проверка обоих объектов проводится совместно перед передачей.",
-      c3: "Платформа ChangeIt4Me взимает 0% комиссии за этот прямой обмен.",
+      c3: "Платформа Bartern взимает 0% комиссии за этот прямой обмен.",
       printBtn: "Распечатать / Сохранить в PDF"
     }
   };
@@ -7696,7 +7696,7 @@ function renderDashboardContent() {
               ${p.note ? `<p style="margin:8px 0 0;font-size:12.5px;color:#475569;">"${escapeHtml(p.note)}"</p>` : ""}
               <div class="hig-proposal-bottom">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  ${contact.email ? `<a href="mailto:${encodeURIComponent(contact.email)}?subject=${encodeURIComponent("ChangeIt4Me 1:1 Swap: " + p.targetTitle)}" class="hig-ws-outline-pill" style="text-decoration:none;height:30px;min-height:30px !important;font-size:11.5px;">✉ ${escapeHtml(contact.email)}</a>` : ""}
+                  ${contact.email ? `<a href="mailto:${encodeURIComponent(contact.email)}?subject=${encodeURIComponent("Bartern 1:1 Swap: " + p.targetTitle)}" class="hig-ws-outline-pill" style="text-decoration:none;height:30px;min-height:30px !important;font-size:11.5px;">✉ ${escapeHtml(contact.email)}</a>` : ""}
                   ${contact.phone ? `<a href="tel:${encodeURIComponent(contact.phone)}" class="hig-ws-outline-pill" style="text-decoration:none;height:30px;min-height:30px !important;font-size:11.5px;">✆ ${escapeHtml(contact.phone)}</a>` : ""}
                   ${cleanWaPhone.length >= 8 ? `<a href="https://wa.me/${cleanWaPhone}" target="_blank" rel="noopener" class="hig-sla-pill" style="text-decoration:none;padding:4px 11px;">WhatsApp →</a>` : ""}
                 </div>
@@ -7894,13 +7894,13 @@ function openGuideModal(guideKey) {
     ? g.items
     : (g.items && (g.items[currentLang] || g.items.en)) || [];
   const badgeMap = {
-    ro: "Ghid & Regulament Oficial ChangeIt4Me",
-    en: "ChangeIt4Me Official Guide & Checklist",
-    de: "Offizieller ChangeIt4Me Leitfaden",
-    fr: "Guide Officiel ChangeIt4Me",
-    it: "Guida Ufficiale ChangeIt4Me",
-    es: "Guía Oficial ChangeIt4Me",
-    ru: "Официальное руководство ChangeIt4Me"
+    ro: "Ghid & Regulament Oficial Bartern",
+    en: "Bartern Official Guide & Checklist",
+    de: "Offizieller Bartern Leitfaden",
+    fr: "Guide Officiel Bartern",
+    it: "Guida Ufficiale Bartern",
+    es: "Guía Oficial Bartern",
+    ru: "Официальное руководство Bartern"
   };
   const content = document.getElementById("guideModalContent");
   content.innerHTML = `
@@ -8443,7 +8443,7 @@ function exportFullBackofficeBackupJson() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `changeit4me-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `bartern-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -9587,7 +9587,7 @@ function handleAdminBackofficeLogin(e) {
     }
     updateAdminHeaderButtonsVisibility();
     renderAdminModalContent();
-    showToast("✓ Signed in to ChangeIt4Me Backoffice");
+    showToast("✓ Signed in to Bartern Backoffice");
   } else {
     adminLoginErrorMsg = "Invalid email or password.";
     renderAdminModalContent();
@@ -9821,7 +9821,7 @@ function renderAdminModalContent() {
                 <path d="M12.8 22.8 11.4 19.6 14.6 20" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
               </svg>
               <div>
-                <strong style="display:block;font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">ChangeIt4Me</strong>
+                <strong style="display:block;font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">Bartern</strong>
                 <span style="display:block;font-size:12px;font-weight:600;color:#ffffff;letter-spacing:0.04em;text-transform:uppercase;margin-top:2px;">Backoffice</span>
               </div>
             </div>
@@ -9862,7 +9862,7 @@ function renderAdminModalContent() {
           </form>
           <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(169,255,202,0.14);display:flex;justify-content:center;">
             <button type="button" class="bo-btn" style="background:transparent;border-color:rgba(255,255,255,0.2);color:#cfe3df;font-size:12px;" onclick="closeAdminModal()">
-              ← Back to ChangeIt4Me
+              ← Back to Bartern
             </button>
           </div>
         </div>
@@ -10549,7 +10549,7 @@ function renderAdminModalContent() {
               </svg>
             </span>
             <div>
-              <strong style="display:block;font-size:15px;font-weight:800;color:#0f172a;letter-spacing:-0.02em;">ChangeIt4Me</strong>
+              <strong style="display:block;font-size:15px;font-weight:800;color:#0f172a;letter-spacing:-0.02em;">Bartern</strong>
               <span style="display:block;font-size:11px;font-weight:600;color:#0d8a5e;">Backoffice Live</span>
             </div>
           </div>

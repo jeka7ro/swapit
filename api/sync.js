@@ -1,5 +1,5 @@
 /**
- * ChangeIt4Me — Serverless Cloud Database Sync Endpoint (/api/sync)
+ * Bartern — Serverless Cloud Database Sync Endpoint (/api/sync)
  * Synchronizes Registered Accounts, Member Listings, 1:1 Swap Proposals & Watchlist
  * across all devices and browsers into a central store.
  *
@@ -430,7 +430,7 @@ async function sendEmailViaBrevo(req, savedGw, toEmail, toName, subject, htmlCon
         "content-type": "application/json"
       },
       body: JSON.stringify({
-        sender: { name: "ChangeIt4Me Security", email: senderEmail },
+        sender: { name: "Bartern Security", email: senderEmail },
         to: [{ email: String(toEmail).trim(), name: String(toName || "Member").trim() }],
         subject,
         htmlContent
@@ -457,7 +457,7 @@ async function sendSmsViaBrevo(req, savedGw, phone, textMsg) {
         "content-type": "application/json"
       },
       body: JSON.stringify({
-        sender: "ChangeIt4Me",
+        sender: "Bartern",
         recipient,
         content: String(textMsg || "").slice(0, 160),
         type: "transactional"
@@ -472,9 +472,9 @@ async function sendSmsViaBrevo(req, savedGw, phone, textMsg) {
 async function sendEmailOtpViaResend(req, savedGw, email, name, code) {
   const safeName = escapeHtml(name || "Member");
   const safeCode = escapeHtml(code);
-  const subject = `${safeCode} is your ChangeIt4Me Verification Code`;
+  const subject = `${safeCode} is your Bartern Verification Code`;
   const htmlBody = `<div style="font-family:Inter,system-ui,sans-serif;max-width:480px;margin:0 auto;padding:28px;background:#072227;color:#ecfff5;border-radius:18px;border:1px solid rgba(169,255,202,0.28);">
-          <h2 style="margin:0 0 12px;color:#a9ffca;font-size:22px;">ChangeIt4Me · Email Verification</h2>
+          <h2 style="margin:0 0 12px;color:#a9ffca;font-size:22px;">Bartern · Email Verification</h2>
           <p style="margin:0 0 18px;color:rgba(236,255,245,0.84);font-size:14px;line-height:1.5;">Hello ${safeName}, use the 6-digit verification code below to confirm your email address:</p>
           <div style="background:rgba(169,255,202,0.14);border:1px solid rgba(169,255,202,0.45);border-radius:12px;padding:16px;text-align:center;font-size:28px;font-weight:900;letter-spacing:0.22em;color:#a9ffca;">${safeCode}</div>
           <p style="margin:18px 0 0;color:rgba(236,255,245,0.6);font-size:12px;">Valid for 10 minutes. If you did not request this code, please ignore this message.</p>
@@ -488,7 +488,7 @@ async function sendEmailOtpViaResend(req, savedGw, email, name, code) {
   const hdrKey = req.headers && req.headers["x-resend-api-key"];
   const apiKey = (!isMaskedSecret(hdrKey) ? hdrKey : "") || (!isMaskedSecret(gw.resendApiKey) ? gw.resendApiKey : "") || process.env.RESEND_API_KEY;
   if (!apiKey || String(apiKey).trim().startsWith("xkeysib-") || !email || typeof fetch !== "function") return false;
-  const fromAddr = process.env.RESEND_FROM_EMAIL || "ChangeIt4Me Security <onboarding@resend.dev>";
+  const fromAddr = process.env.RESEND_FROM_EMAIL || "Bartern Security <onboarding@resend.dev>";
   try {
     const resp = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -526,7 +526,7 @@ async function sendSmsOtpViaTextBee(req, savedGw, phone, code) {
       },
       body: JSON.stringify({
         recipients: [formattedTo],
-        message: `ChangeIt4Me: Codul tau de verificare este ${code}. Verification code: ${code}.`
+        message: `Bartern: Codul tau de verificare este ${code}. Verification code: ${code}.`
       })
     });
     return resp.ok;
@@ -550,7 +550,7 @@ async function sendSmsOtpViaSmsAdvert(req, savedGw, phone, code) {
       },
       body: JSON.stringify({
         phone: cleanTo,
-        shortTextMessage: `ChangeIt4Me: Codul tau de verificare este ${code}.`
+        shortTextMessage: `Bartern: Codul tau de verificare este ${code}.`
       })
     });
     return resp.ok;
@@ -572,7 +572,7 @@ async function sendSmsOtpViaTwilio(req, savedGw, phone, code) {
     const params = new URLSearchParams();
     params.append("To", cleanTo.startsWith("+") ? cleanTo : `+${cleanTo}`);
     params.append("From", String(fromPhone).trim());
-    params.append("Body", `ChangeIt4Me: Your verification code is ${code}. Do not share this code.`);
+    params.append("Body", `Bartern: Your verification code is ${code}. Do not share this code.`);
     const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(String(sid).trim())}/Messages.json`, {
       method: "POST",
       headers: {
@@ -693,7 +693,7 @@ module.exports = async function handler(req, res) {
     if (bodyObj && bodyObj.action === "send_notification") {
       const toEmail = String(bodyObj.toEmail || "").trim().toLowerCase();
       const toPhone = String(bodyObj.toPhone || "").trim();
-      const subject = String(bodyObj.subject || "ChangeIt4Me · New 1:1 Swap Notification").trim().slice(0, 140);
+      const subject = String(bodyObj.subject || "Bartern · New 1:1 Swap Notification").trim().slice(0, 140);
       const message = String(bodyObj.message || "").trim().slice(0, 600);
       const savedGw = currentState.authGateways || {};
       let emailSent = false;
@@ -702,14 +702,14 @@ module.exports = async function handler(req, res) {
       const notifHtml = `<div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#072227;color:#ecfff5;border-radius:18px;border:1px solid rgba(169,255,202,0.28);">
                 <h2 style="margin:0 0 10px;color:#a9ffca;font-size:20px;">${escapeHtml(subject)}</h2>
                 <p style="margin:0 0 16px;color:rgba(236,255,245,0.9);font-size:14px;line-height:1.55;">${escapeHtml(message)}</p>
-                <p style="margin:0;color:rgba(236,255,245,0.6);font-size:12px;">Open your ChangeIt4Me Personal Swap Dashboard to reply directly 1-on-1 with 0% commission.</p>
+                <p style="margin:0;color:rgba(236,255,245,0.6);font-size:12px;">Open your Bartern Personal Swap Dashboard to reply directly 1-on-1 with 0% commission.</p>
               </div>`;
       if (toEmail) {
         emailSent = await sendEmailViaBrevo(req, savedGw, toEmail, "Swap Partner", subject, notifHtml);
       }
       const hdrKey = req.headers && req.headers["x-resend-api-key"];
       const resendKey = (!isMaskedSecret(hdrKey) ? hdrKey : "") || (!isMaskedSecret(savedGw.resendApiKey) ? savedGw.resendApiKey : "") || process.env.RESEND_API_KEY;
-      const fromAddr = process.env.RESEND_FROM_EMAIL || "ChangeIt4Me Notifications <onboarding@resend.dev>";
+      const fromAddr = process.env.RESEND_FROM_EMAIL || "Bartern Notifications <onboarding@resend.dev>";
       if (!emailSent && resendKey && !String(resendKey).trim().startsWith("xkeysib-") && toEmail && typeof fetch === "function") {
         try {
           const resp = await fetch("https://api.resend.com/emails", {
@@ -785,12 +785,12 @@ module.exports = async function handler(req, res) {
     if (bodyObj && bodyObj.action === "create_checkout_session") {
       const tier = String(bodyObj.tier || "pro_monthly");
       const customerEmail = String(bodyObj.email || "").trim();
-      const rawOrigin = String(bodyObj.origin || "https://swapit-chi.vercel.app").trim().replace(/\/$/, "");
-      let originUrl = "https://swapit-chi.vercel.app";
+      const rawOrigin = String(bodyObj.origin || "https://bartern.eu").trim().replace(/\/$/, "");
+      let originUrl = "https://bartern.eu";
       try {
         const parsedOrigin = new URL(rawOrigin);
         const h = parsedOrigin.hostname.toLowerCase();
-        const isSafeHost = h === "localhost" || h === "127.0.0.1" || h.startsWith("192.168.") || h.endsWith(".vercel.app") || h.endsWith("changeit4me.eu") || h.endsWith("changeit4me.com");
+        const isSafeHost = h === "localhost" || h === "127.0.0.1" || h.startsWith("192.168.") || h.endsWith(".vercel.app") || h === "bartern.eu" || h.endsWith(".bartern.eu") || h === "barters.at" || h.endsWith(".barters.at") || h === "changeit4me.eu" || h.endsWith(".changeit4me.eu") || h === "changeit4me.com" || h.endsWith(".changeit4me.com");
         if ((parsedOrigin.protocol === "https:" || parsedOrigin.protocol === "http:") && isSafeHost) {
           originUrl = parsedOrigin.origin;
         }
@@ -803,10 +803,10 @@ module.exports = async function handler(req, res) {
           const isSub = tier !== "pack15";
           const amountCents = tier === "pack15" ? 900 : tier === "pro_yearly" ? 14900 : 1900;
           const productName = tier === "pack15"
-            ? "ChangeIt4Me · +15 Swaps Pack"
+            ? "Bartern · +15 Swaps Pack"
             : tier === "pro_yearly"
-              ? "ChangeIt4Me · PRO Unlimited Yearly"
-              : "ChangeIt4Me · PRO Unlimited Monthly";
+              ? "Bartern · PRO Unlimited Yearly"
+              : "Bartern · PRO Unlimited Monthly";
           const params = new URLSearchParams();
           params.append("mode", isSub ? "subscription" : "payment");
           params.append("success_url", `${originUrl}/?stripe_success=${encodeURIComponent(tier)}`);

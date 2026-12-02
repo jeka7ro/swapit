@@ -1,3 +1,17 @@
+## [2026-12-02] — Lansare Brand `Bartern` & Domeniu `bartern.eu` + Paritate 100% pe 12 Limbi (`?v=126`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  1. **Rebranding Complet UI, SEO, E-mailuri OTP & Stripe Checkout în `Bartern` (`bartern.eu`)**:
+     - Actualizat brandul și domeniul din `ChangeIt4Me` / `Barters` în **`Bartern`** (`bartern.eu`) în `<title>`, `og:title`, `og:url`, `<link rel="canonical" href="https://bartern.eu/">`, logo-ul `.logo-word`, secțiunea Despre, footer (`© 2026 Bartern`, `info@bartern.eu`), `data.js` (`GUIDES_DATA` în 12 limbi), `app.js` (acord 1:1, notificări, Backoffice, export `bartern-gdpr-data.json`) și `api/sync.js` (subiecte/template-uri email OTP/notificări și produse Stripe Checkout).
+     - Adăugat **`bartern.eu`** și subdomeniile `.bartern.eu` în lista albă strictă `isSafeHost` din `api/sync.js` (`create_checkout_session`) cu fallback `https://bartern.eu`.
+     - Păstrate cheile interne de stocare (`ci4m_*`) și emailurile conturilor existente pentru 100% compatibilitate cu baza de date Cloud.
+  2. **Paritate Completă 242/242 Chei în Toate Cele 12 Limbi & Wrapping Responsive în Footer (`i18n.js`, `index.html`, `styles.css`)**:
+     - Adăugate cele 5 chei lipsă din `EXTRA_I18N_KEYS` pentru `cs`, `sk`, `sl`, `hr`, `pl` (`badgeVerifiedTech`, `badgeHomeLiving`, `badgeOemTuning`, `badgeLuxuryStyle`, `dashLogout`).
+     - Actualizate mențiunile *„7 limbi / 7 monede”* la **12 limbi / 9 monede** în dicționare și `<meta name="description">`.
+     - Adăugate butoanele rapide pentru cele 5 limbi slave (`CS`, `SK`, `SL`, `HR`, `PL`) în `.socials` din footer cu `flex-wrap: wrap;` în `styles.css` (zero overflow pe mobil `320px`).
+- **Fișiere atinse**: `index.html`, `styles.css`, `i18n.js`, `data.js`, `app.js`, `api/sync.js`, `.agents/skills/webapp-testing/scripts/run_mobile_cdp_audit.js`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `10/10 Viewports Mobile/Tablet/PC Desktop PASS across 12 languages x 9 currencies (0 issues)`
+
 ## [2026-04-17] — Adăugare 5 Limbi Slave din Jurul Austriei (`cs`, `sk`, `sl`, `hr`, `pl`) + Monedele `CZK` & `PLN` (`?v=124`)
 - **Autor**: Agent Paperclip
 - **Descriere modificare**:

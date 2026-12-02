@@ -1761,84 +1761,84 @@ window.GUIDES_DATA = {
         "2. Specify exact usable floor area (m²), floor level, heating type, parking, and monthly maintenance costs.",
         "3. Clearly name the target cities, neighborhoods, and minimum size you need in return.",
         "4. Indicate if the property is free of mortgage/encumbrances and ready for notary verification.",
-        "5. Remember: ChangeIt4Me charges 0% brokerage fee — you only pay standard legal/notary registration costs."
+        "5. Remember: Bartern charges 0% brokerage fee — you only pay standard legal/notary registration costs."
       ],
       ro: [
         "1. Precizează dacă dorești schimb definitiv de proprietate (contract notarial de schimb) sau schimb rezidențial pe termen lung.",
         "2. Specifică suprafața utilă exactă (m²), etajul, tipul de încălzire, parcarea și costurile lunare de întreținere.",
         "3. Menționează clar orașele, cartierele și suprafața minimă pe care le cauți în schimb.",
         "4. Indică dacă imobilul este liber de sarcini/ipotecă și are cadastrul și intabularea pregătite pentru notar.",
-        "5. Important: ChangeIt4Me percepe 0% comision imobiliar — achiți doar taxele notariale legale."
+        "5. Important: Bartern percepe 0% comision imobiliar — achiți doar taxele notariale legale."
       ],
       de: [
         "1. Geben Sie an, ob Sie einen dauerhaften Eigentumstausch (Notarvertrag) oder einen langfristigen Wohntausch wünschen.",
         "2. Nennen Sie die exakte Wohnfläche (m²), Etage, Heizungsart, Stellplatz und monatliche Nebenkosten.",
         "3. Beschreiben Sie klar die Zielstädte, Stadtteile und Mindestgröße, die Sie im Gegenzug suchen.",
         "4. Geben Sie an, ob die Immobilie lastenfrei im Grundbuch eingetragen und bereit für die notarielle Prüfung ist.",
-        "5. Wichtig: ChangeIt4Me erhebt 0% Maklerprovision — es fallen nur die regulären Notar- und Grundbuchkosten an."
+        "5. Wichtig: Bartern erhebt 0% Maklerprovision — es fallen nur die regulären Notar- und Grundbuchkosten an."
       ],
       fr: [
         "1. Précisez s'il s'agit d'un échange définitif de propriété (acte notarié) ou d'un échange résidentiel longue durée.",
         "2. Indiquez la surface habitable exacte (m²), l'étage, le chauffage, le parking et les charges mensuelles.",
         "3. Mentionnez clairement les villes, quartiers et la surface minimale recherchés en contrepartie.",
         "4. Confirmez que le bien est libre d'hypothèque et prêt pour la vérification notariale.",
-        "5. Rappel : ChangeIt4Me applique 0% de frais d'agence — seuls les frais de notaire légaux s'appliquent."
+        "5. Rappel : Bartern applique 0% de frais d'agence — seuls les frais de notaire légaux s'appliquent."
       ],
       it: [
         "1. Specifica se desideri una permuta definitiva di proprietà (rogito notarile) o uno scambio abitativo a lungo termine.",
         "2. Indica la superficie calpestabile esatta (m²), il piano, il riscaldamento, il parcheggio e le spese condominiali.",
         "3. Indica chiaramente le città, i quartieri e la metratura minima che cerchi in cambio.",
         "4. Specifica se l'immobile è libero da ipoteche/vincoli e pronto per la verifica notarile.",
-        "5. Nota: ChangeIt4Me applica lo 0% di commissioni di agenzia — paghi solo le normali spese notarili."
+        "5. Nota: Bartern applica lo 0% di commissioni di agenzia — paghi solo le normali spese notarili."
       ],
       es: [
         "1. Indica si buscas una permuta definitiva de propiedad (escritura notarial) o un intercambio residencial.",
         "2. Especifica los metros cuadrados útiles (m²), planta, calefacción, garaje y gastos de comunidad.",
         "3. Nombra claramente las ciudades, zonas y superficie mínima que necesitas a cambio.",
         "4. Confirma si la propiedad está libre de cargas/hipotecas y lista para revisión notarial.",
-        "5. Recuerda: ChangeIt4Me cobra 0% de comisión inmobiliaria — solo abonas los gastos notariales estándar."
+        "5. Recuerda: Bartern cobra 0% de comisión inmobiliaria — solo abonas los gastos notariales estándar."
       ],
       ru: [
         "1. Укажите, интересует ли вас постоянный обмен собственностью (через нотариуса) или долгосрочный жилой обмен.",
         "2. Укажите точную жилую площадь (м²), этаж, тип отопления, наличие парковки и коммунальные платежи.",
         "3. Чётко перечислите города, районы и минимальную площадь, которые вы ищете взамен.",
         "4. Подтвердите отсутствие обременений/ипотеки и готовность документов к нотариальной проверке.",
-        "5. Важно: ChangeIt4Me берёт 0% риелторской комиссии — оплачиваются только стандартные услуги нотариуса."
+        "5. Важно: Bartern берёт 0% риелторской комиссии — оплачиваются только стандартные услуги нотариуса."
       ],
       cs: [
         "1. Uveďte, zda hledáte trvalou výměnu vlastnictví (směnná smlouva u notáře) nebo dlouhodobou výměnu bydlení.",
         "2. Specifikujte přesnou užitnou plochu (m²), podlaží, vytápění, parkování a měsíční náklady.",
         "3. Jasně vyjmenujte cílová města, čtvrti a minimální výměru, kterou požadujete výměnou.",
         "4. Uveďte, zda je nemovitost bez hypotéky/věcných břemen a připravena k ověření v katastru.",
-        "5. Pamatujte: ChangeIt4Me si účtuje 0% realitní provizi — hradíte pouze standardní notářské a katastrální poplatky."
+        "5. Pamatujte: Bartern si účtuje 0% realitní provizi — hradíte pouze standardní notářské a katastrální poplatky."
       ],
       sk: [
         "1. Uveďte, či hľadáte trvalú výmenu vlastníctva (výmenná zmluva u notára) alebo dlhodobú výmenu bývania.",
         "2. Špecifikujte presnú úžitkovú plochu (m²), poschodie, kúrenie, parkovanie a mesačné náklady.",
         "3. Jasne vymenujte cieľové mestá, štvrte a minimálnu výmeru, ktorú požadujete výmenou.",
         "4. Uveďte, či je nehnuteľnosť bez tiarch/hypotéky a pripravená na notárske overenie.",
-        "5. Pamätajte: ChangeIt4Me si účtuje 0% realitnú províziu — hradíte iba štandardné notárske a katastrálne poplatky."
+        "5. Pamätajte: Bartern si účtuje 0% realitnú províziu — hradíte iba štandardné notárske a katastrálne poplatky."
       ],
       sl: [
         "1. Navedite, ali želite trajno menjavo lastništva (notarska menjalna pogodba) ali dolgoročno menjavo bivanja.",
         "2. Določite natančno uporabno površino (m²), nadstropje, ogrevanje, parkirišče in mesečne stroške.",
         "3. Jasno navedite ciljna mesta, soseske in minimalno kvadraturo, ki jo iščete v zameno.",
         "4. Potrdite, da je nepremičnina prosta bremen/hipotek in urejena v zemljiški knjigi.",
-        "5. Pomembno: ChangeIt4Me zaračuna 0 % nepremičninske provizije — plačate le standardne notarske stroške."
+        "5. Pomembno: Bartern zaračuna 0 % nepremičninske provizije — plačate le standardne notarske stroške."
       ],
       hr: [
         "1. Navedite tražite li trajnu zamjenu vlasništva (javnobilježnički ugovor o zamjeni) ili dugoročnu stambenu zamjenu.",
         "2. Navedite točnu stambenu površinu (m²), kat, grijanje, parking i mjesečne režije.",
         "3. Jasno navedite ciljane gradove, kvartove i minimalnu kvadraturu koju tražite zauzvrat.",
         "4. Potvrdite je li nekretnina bez tereta/hipoteke i urednog vlasničkog lista (1/1).",
-        "5. Važno: ChangeIt4Me naplaćuje 0 % agencijske provizije — plaćate samo standardne javnobilježničke troškove."
+        "5. Važno: Bartern naplaćuje 0 % agencijske provizije — plaćate samo standardne javnobilježničke troškove."
       ],
       pl: [
         "1. Określ, czy interesuje Cię trwała zamiana własności (akt notarialny zamiany) czy długoterminowa wymiana mieszkaniowa.",
         "2. Podaj dokładną powierzchnię użytkową (m²), piętro, ogrzewanie, miejsce parkingowe oraz czynsz.",
         "3. Wskaż dokładnie miasta, dzielnice i minimalny metraż, jakiego oczekujesz w zamian.",
         "4. Potwierdź, że nieruchomość posiada czystą księgę wieczystą bez obciążeń hipotecznych.",
-        "5. Pamiętaj: ChangeIt4Me pobiera 0% prowizji agencyjnej — ponosisz jedynie standardowe koszty notarialne."
+        "5. Pamiętaj: Bartern pobiera 0% prowizji agencyjnej — ponosisz jedynie standardowe koszty notarialne."
       ]
     }
   },
@@ -1961,84 +1961,84 @@ window.GUIDES_DATA = {
     },
     items: {
       en: [
-        "1. Direct Peer-to-Peer Platform: ChangeIt4Me connects verified owners for 1:1 swaps, swaps with cash adjustment, or direct sales with 0% platform commission.",
+        "1. Direct Peer-to-Peer Platform: Bartern connects verified owners for 1:1 swaps, swaps with cash adjustment, or direct sales with 0% platform commission.",
         "2. 10 Free Swaps, Then Paid Packs or PRO Subscription: Every new account receives 10 free swaps on registration. After using the 10 free swaps, additional proposals/listings require a +15 Swap Credit Pack or an Unlimited PRO Subscription (with full 14-day EU consumer withdrawal rights for unused credits under Directive 2011/83/EU).",
         "3. Accurate Listings: Members must provide real photos, accurate technical specifications, and honest condition descriptions.",
         "4. Mutual Inspection & Handover: Both parties inspect the assets in person (or via authorized service/notary) prior to key-for-key handover.",
         "5. Zero Middleman Markup: Prices and parity values are set directly by owners in their chosen currency with live FX parity."
       ],
       ro: [
-        "1. Platformă Directă Proprietar-la-Proprietar: ChangeIt4Me conectează proprietari verificați pentru schimburi 1:1, schimburi cu diferență sau vânzare directă cu 0% comision.",
+        "1. Platformă Directă Proprietar-la-Proprietar: Bartern conectează proprietari verificați pentru schimburi 1:1, schimburi cu diferență sau vânzare directă cu 0% comision.",
         "2. Primele 10 Schimburi Gratuite, apoi Pachet sau Abonament PRO: Fiecare cont nou primește automat 10 schimburi gratuite la înregistrare. După epuizarea celor 10 schimburi gratuite, utilizatorii pot achiziționa un Pachet de +15 Schimburi sau un Abonament PRO Nelimitat (cu drept legal de retragere 14 zile conform OUG 34/2014 și Directivei UE 2011/83/UE pentru creditele neutilizate).",
         "3. Anunțuri Reale și Verificate: Membrii se obligă să publice informații reale, specificații corecte și fotografii autentice ale bunurilor.",
         "4. Verificare Reciprocă înainte de Predare: Ambele părți verifică tehnic și juridic bunurile (la service sau notar) înainte de schimbul cheie-pe-cheie.",
         "5. Fără Adaosuri sau Intermediari: Valoarea și paritatea valutară sunt stabilite direct de proprietari, fără comisioane ascunse."
       ],
       de: [
-        "1. Direkte Peer-to-Peer-Plattform: ChangeIt4Me verbindet verifizierte Eigentümer für 1:1-Tausch, Tausch mit Wertausgleich oder Direktverkauf mit 0% Provision.",
+        "1. Direkte Peer-to-Peer-Plattform: Bartern verbindet verifizierte Eigentümer für 1:1-Tausch, Tausch mit Wertausgleich oder Direktverkauf mit 0% Provision.",
         "2. Erste 10 Swaps gratis, danach Paket oder PRO-Abo: Jedes neue Konto erhält 10 kostenlose Swaps bei der Registrierung. Danach können +15 Swap-Pakete oder ein unbegrenztes PRO-Abonnement gebucht werden (inkl. 14-tägigem EU-Widerrufsrecht).",
         "3. Wahrheitsgemäße Angaben: Mitglieder verpflichten sich zu echten Fotos, korrekten technischen Daten und ehrlichen Zustandsangaben.",
         "4. Gemeinsame Prüfung vor Übergabe: Beide Parteien prüfen die Güter vor der Schlüssel-gegen-Schlüssel-Übergabe persönlich.",
         "5. Keine Maklergebühren: Preise und Währungsparitäten werden direkt zwischen den Eigentümern vereinbart."
       ],
       fr: [
-        "1. Plateforme Directe entre Particuliers : ChangeIt4Me connecte les propriétaires vérifiés pour des échanges 1:1 ou ventes directes avec 0% de commission.",
+        "1. Plateforme Directe entre Particuliers : Bartern connecte les propriétaires vérifiés pour des échanges 1:1 ou ventes directes avec 0% de commission.",
         "2. 10 Échanges Gratuits, puis Pack ou Abonnement PRO : Chaque nouveau compte reçoit 10 échanges gratuits à l'inscription. Au-delà, l'utilisateur peut acheter un Pack +15 Échanges ou un Abonnement PRO Illimité (avec droit de rétractation UE de 14 jours).",
         "3. Annonces Authentiques : Les membres s'engagent à fournir des photos réelles et des caractéristiques exactes.",
         "4. Vérification Mutuelle : Les deux parties inspectent les biens avant la remise clé contre clé.",
         "5. Aucun Frais d'Intermédiaire : Les valeurs et soultes sont convenues librement entre les propriétaires."
       ],
       it: [
-        "1. Piattaforma Diretta tra Proprietari: ChangeIt4Me connette proprietari verificati per scambi 1:1 o vendita diretta con 0% commissioni.",
+        "1. Piattaforma Diretta tra Proprietari: Bartern connette proprietari verificati per scambi 1:1 o vendita diretta con 0% commissioni.",
         "2. Primi 10 Scambi Gratis, poi Pacchetto o Abbonamento PRO: Ogni nuovo account riceve 10 scambi gratuiti alla registrazione. Successivamente è possibile acquistare un Pacchetto +15 Scambi o un Abbonamento PRO Illimitato (con diritto di recesso UE di 14 giorni).",
         "3. Annunci Veritieri: Gli utenti devono inserire foto reali, specifiche corrette e descrizioni trasparenti.",
         "4. Verifica Reciproca: Entrambe le parti ispezionano i beni prima della consegna chiavi in mano.",
         "5. Zero Costi di Agenzia: I valori e gli eventuali conguagli sono concordati direttamente tra le parti."
       ],
       es: [
-        "1. Plataforma Directa entre Propietarios: ChangeIt4Me conecta propietarios verificados para intercambios 1:1 o venta directa con 0% de comisión.",
+        "1. Plataforma Directa entre Propietarios: Bartern conecta propietarios verificados para intercambios 1:1 o venta directa con 0% de comisión.",
         "2. Primeros 10 Intercambios Gratis, luego Paquete o Suscripción PRO: Cada cuenta nueva recibe 10 intercambios gratuitos al registrarse. Después, se puede adquirir un Paquete +15 Intercambios o una Suscripción PRO Ilimitada (con derecho de desistimiento UE de 14 días).",
         "3. Anuncios Veraces: Los miembros deben publicar fotos reales, especificaciones exactas y estado real.",
         "4. Revisión Mutua: Ambas partes inspeccionan los bienes antes de la entrega llave por llave.",
         "5. Sin Intermediarios: Los precios y diferencias en efectivo se acuerdan directamente entre propietarios."
       ],
       ru: [
-        "1. Прямая платформа без посредников: ChangeIt4Me соединяет проверенных владельцев для обмена 1:1 или прямой продажи с комиссией 0%.",
+        "1. Прямая платформа без посредников: Bartern соединяет проверенных владельцев для обмена 1:1 или прямой продажи с комиссией 0%.",
         "2. Первые 10 обменов бесплатно, затем Пакет или PRO-подписка: Каждый новый аккаунт получает 10 бесплатных обменов при регистрации. После их исчерпания можно приобрести Пакет +15 обменов или Безлимитную подписку PRO.",
         "3. Достоверность объявлений: Участники обязуются указывать реальные фото, точные характеристики и честное состояние.",
         "4. Взаимная проверка: Обе стороны проверяют имущество лично перед передачей ключ на ключ.",
         "5. Никаких скрытых наценок: Стоимость и условия доплаты согласовываются напрямую между владельцами."
       ],
       cs: [
-        "1. Přímá platforma mezi majiteli: ChangeIt4Me spojuje ověřené majitele pro výměny 1:1, výměny s doplatkem nebo přímý prodej s 0% provizí.",
+        "1. Přímá platforma mezi majiteli: Bartern spojuje ověřené majitele pro výměny 1:1, výměny s doplatkem nebo přímý prodej s 0% provizí.",
         "2. Prvních 10 výměn zdarma, poté balíček nebo PRO předplatné: Každý nový účet získá 10 výměn zdarma. Poté lze aktivovat balíček +15 výměn nebo neomezené předplatné PRO (s 14denním právem na odstoupení dle směrnice EU 2011/83/EU).",
         "3. Pravdivé inzeráty: Členové se zavazují uvádět reálné fotografie, přesné parametry a skutečný stav.",
         "4. Vzájemná kontrola před předáním: Obě strany si předměty osobně zkontrolují před výměnou klíč za klíč.",
         "5. Žádné marže zprostředkovatelů: Ceny a měnovou paritu si určují přímo majitelé."
       ],
       sk: [
-        "1. Priama platforma medzi majiteľmi: ChangeIt4Me spája overených majiteľov pre výmeny 1:1, výmeny s doplatkom alebo priamy predaj s 0% províziou.",
+        "1. Priama platforma medzi majiteľmi: Bartern spája overených majiteľov pre výmeny 1:1, výmeny s doplatkom alebo priamy predaj s 0% províziou.",
         "2. Prvých 10 výmen zadarmo, potom balíček alebo PRO predplatné: Každý nový účet získa 10 výmen zadarmo. Následne je možné aktivovať balíček +15 výmen alebo neobmedzené predplatné PRO (so 14-dňovým právom na odstúpenie podľa smernice EÚ 2011/83/EÚ).",
         "3. Pravdivé inzeráty: Členovia sa zaväzujú uvádzať reálne fotografie, presné parametre a skutočný stav.",
         "4. Vzájomná kontrola pred odovzdaním: Obe strany si predmety osobne skontrolujú pred výmenou kľúč za kľúč.",
         "5. Žiadne marže sprostredkovateľov: Ceny a menovú paritu si určujú priamo majitelia."
       ],
       sl: [
-        "1. Neposredna platforma med lastniki: ChangeIt4Me povezuje preverjene lastnike za menjave 1:1, menjave z doplačilom ali neposredno prodajo z 0 % provizije.",
+        "1. Neposredna platforma med lastniki: Bartern povezuje preverjene lastnike za menjave 1:1, menjave z doplačilom ali neposredno prodajo z 0 % provizije.",
         "2. Prvih 10 menjav brezplačno, nato paket ali PRO naročnina: Vsak nov račun prejme 10 brezplačnih menjav ob registraciji. Nato lahko izberete paket +15 menjav ali neomejeno naročnino PRO.",
         "3. Resnični oglasi: Člani morajo objaviti resnične fotografije, točne tehnične podatke in pošten opis stanja.",
         "4. Vzajemni pregled pred predajo: Obe strani osebno pregledata predmete pred menjavo ključ za ključ.",
         "5. Brez posredniških marž: Cene in valutno pariteto določajo neposredno lastniki."
       ],
       hr: [
-        "1. Izravna platforma između vlasnika: ChangeIt4Me povezuje provjerene vlasnike za zamjene 1:1, zamjene uz nadoplatu ili izravnu prodaju uz 0 % provizije.",
+        "1. Izravna platforma između vlasnika: Bartern povezuje provjerene vlasnike za zamjene 1:1, zamjene uz nadoplatu ili izravnu prodaju uz 0 % provizije.",
         "2. Prvih 10 zamjena besplatno, zatim paket ili PRO pretplata: Svaki novi račun dobiva 10 besplatnih zamjena pri registraciji. Nakon toga možete aktivirati paket +15 zamjena ili neograničenu PRO pretplatu.",
         "3. Točni oglasi: Članovi su dužni objaviti stvarne fotografije, točne specifikacije i iskren opis stanja.",
         "4. Međusobni pregled prije primopredaje: Obje strane osobno pregledavaju imovinu prije zamjene ključ za ključ.",
         "5. Bez posredničkih naknada: Cijene i valutni paritet određuju izravno vlasnici."
       ],
       pl: [
-        "1. Bezpośrednia platforma właściciel-właściciel: ChangeIt4Me łączy zweryfikowanych właścicieli w celu zamiany 1:1, zamiany z dopłatą lub sprzedaży bezpośredniej z 0% prowizji.",
+        "1. Bezpośrednia platforma właściciel-właściciel: Bartern łączy zweryfikowanych właścicieli w celu zamiany 1:1, zamiany z dopłatą lub sprzedaży bezpośredniej z 0% prowizji.",
         "2. Pierwsze 10 zamian za darmo, potem pakiet lub subskrypcja PRO: Każde nowe konto otrzymuje 10 darmowych zamian. Następnie można aktywować Pakiet +15 Zamian lub Nielimitowaną Subskrypcję PRO (z 14-dniowym prawem odstąpienia wg dyrektywy UE 2011/83/UE).",
         "3. Rzetelne ogłoszenia: Użytkownicy zobowiązują się do publikowania prawdziwych zdjęć i dokładnych parametrów.",
         "4. Wzajemna weryfikacja przed przekazaniem: Obie strony osobiście sprawdzają przedmioty przed wymianą klucz za klucz.",
@@ -2066,84 +2066,84 @@ window.GUIDES_DATA = {
         "1. Minimal Data Collection: We only store your name, contact email/phone, preferred language/currency, and the swap listings you publish.",
         "2. Contact Control: Your phone number and email are only shared with swap partners when you send or accept a swap/buy proposal.",
         "3. Local & Encrypted Persistence: Your session, favorites, watchlist alerts, and draft listings are stored securely and can be edited or deleted anytime from your Dashboard.",
-        "4. Zero Third-Party Selling: ChangeIt4Me never sells or rents member contact data to brokers or advertising networks.",
+        "4. Zero Third-Party Selling: Bartern never sells or rents member contact data to brokers or advertising networks.",
         "5. Instant Deletion Right: You can delete any listing, proposal, or watchlist alert with one click in your Personal Swap Dashboard."
       ],
       ro: [
         "1. Colectare Minimă de Date: Stocăm exclusiv numele, emailul/telefonul de contact, limba/moneda preferată și anunțurile pe care le publici.",
         "2. Controlul Datelor de Contact: Telefonul și emailul tău sunt vizibile doar partenerilor cărora le trimiți sau le accepți o propunere de schimb/cumpărare.",
         "3. Gestionare Completă din Dashboard: Îți poți modifica profilul, șterge anunțurile, propunerile sau alertele Watchlist oricând cu un singur click.",
-        "4. Zero Spam sau Intermediari: ChangeIt4Me nu vinde și nu transmite niciodată datele membrilor către agenții sau brokeri.",
+        "4. Zero Spam sau Intermediari: Bartern nu vinde și nu transmite niciodată datele membrilor către agenții sau brokeri.",
         "5. Conformitate Europeană GDPR: Toate datele sunt protejate conform standardelor europene de confidențialitate."
       ],
       de: [
         "1. Minimale Datenerfassung: Wir speichern nur Ihren Namen, Ihre Kontaktdaten, Sprach-/Währungseinstellungen und Ihre veröffentlichten Inserate.",
         "2. Volle Kontaktkontrolle: Ihre Telefonnummer und E-Mail-Adresse werden nur mit Tauschpartnern geteilt, wenn Sie einen Vorschlag senden oder annehmen.",
         "3. Jederzeit löschbar: Sie können Ihr Profil, Ihre Inserate, Vorschläge und Suchaufträge jederzeit mit einem Klick im Dashboard bearbeiten oder löschen.",
-        "4. Keine Weitergabe an Dritte: ChangeIt4Me verkauft niemals Nutzerdaten an Makler oder Werbenetzwerke.",
+        "4. Keine Weitergabe an Dritte: Bartern verkauft niemals Nutzerdaten an Makler oder Werbenetzwerke.",
         "5. Europäischer DSGVO-Standard: Volle Transparenz und Kontrolle über Ihre persönlichen Daten."
       ],
       fr: [
         "1. Collecte Minimale : Nous enregistrons uniquement votre nom, vos coordonnées, votre langue/devise et vos annonces publiées.",
         "2. Contrôle des Coordonnées : Votre téléphone et votre e-mail ne sont partagés qu'avec les partenaires d'échange choisis.",
         "3. Gestion depuis le Tableau de Bord : Modifiez ou supprimez vos annonces, propositions et alertes à tout moment en un clic.",
-        "4. Aucune Revente de Données : ChangeIt4Me ne partage jamais vos informations avec des courtiers ou régies publicitaires.",
+        "4. Aucune Revente de Données : Bartern ne partage jamais vos informations avec des courtiers ou régies publicitaires.",
         "5. Conformité RGPD Européenne : Protection stricte de la vie privée des membres."
       ],
       it: [
         "1. Raccolta Dati Minima: Memorizziamo solo nome, contatti, lingua/valuta preferita e gli annunci che pubblichi.",
         "2. Controllo dei Contatti: Telefono ed email vengono condivisi solo con i partner di scambio con cui avvii una trattativa.",
         "3. Gestione Totale dalla Dashboard: Puoi modificare il profilo o eliminare annunci, proposte e avvisi Watchlist in qualsiasi momento.",
-        "4. Zero Cessione a Terzi: ChangeIt4Me non cede mai i dati degli utenti a intermediari o agenzie.",
+        "4. Zero Cessione a Terzi: Bartern non cede mai i dati degli utenti a intermediari o agenzie.",
         "5. Conformità Europea GDPR: Massima tutela della privacy e sicurezza dei dati."
       ],
       es: [
         "1. Recopilación Mínima de Datos: Solo guardamos tu nombre, contacto, idioma/moneda preferida y los anuncios que publicas.",
         "2. Control de Contacto: Tu teléfono y correo solo se comparten con los socios de intercambio cuando envías o aceptas una propuesta.",
         "3. Gestión Total en tu Panel: Puedes editar tu perfil o eliminar anuncios, propuestas y alertas en cualquier momento con un clic.",
-        "4. Cero Venta de Datos: ChangeIt4Me nunca vende ni cede datos personales a intermediarios.",
+        "4. Cero Venta de Datos: Bartern nunca vende ni cede datos personales a intermediarios.",
         "5. Cumplimiento Europeo RGPD: Protección total de tu privacidad."
       ],
       ru: [
         "1. Минимальный сбор данных: Мы сохраняем только ваше имя, контактный email/телефон, выбранный язык/валюту и опубликованные вами объявления.",
         "2. Защита контактов: Ваш телефон и email передаются партнёрам только при отправке или принятии предложения обмена.",
         "3. Полный контроль в личном кабинете: Вы можете изменить профиль или удалить любое объявление, предложение и уведомление в один клик.",
-        "4. Никакой передачи третьим лицам: ChangeIt4Me никогда не передаёт данные участников посредникам или рекламным сетям.",
+        "4. Никакой передачи третьим лицам: Bartern никогда не передаёт данные участников посредникам или рекламным сетям.",
         "5. Соответствие европейским стандартам GDPR: Полная прозрачность и безопасность данных."
       ],
       cs: [
         "1. Minimální sběr dat: Ukládáme pouze vaše jméno, kontaktní e-mail/telefon, preferovaný jazyk/měnu a publikované inzeráty.",
         "2. Kontrola nad kontakty: Váš telefon a e-mail jsou sdíleny pouze s partnery, kterým odešlete nebo přijmete návrh výměny.",
         "3. Plná správa v přehledu účtu: Své inzeráty, návrhy, hlídací psy i celý účet můžete kdykoli upravit, exportovat (čl. 20 GDPR) nebo smazat (čl. 17 GDPR).",
-        "4. Žádný prodej dat třetím stranám: ChangeIt4Me nikdy neprodává kontaktní údaje makléřům ani reklamním sítím.",
+        "4. Žádný prodej dat třetím stranám: Bartern nikdy neprodává kontaktní údaje makléřům ani reklamním sítím.",
         "5. Evropský standard GDPR: Plná transparentnost a ochrana soukromí."
       ],
       sk: [
         "1. Minimálny zber dát: Ukladáme iba vaše meno, kontaktný e-mail/telefón, preferovaný jazyk/menu a publikované inzeráty.",
         "2. Kontrola nad kontaktmi: Váš telefón a e-mail sú zdieľané iba s partnermi, ktorým odošlete alebo prijmete návrh výmeny.",
         "3. Plná správa v prehľade účtu: Svoje inzeráty, návrhy aj celý účet môžete kedykoľvek upraviť, exportovať (čl. 20 GDPR) alebo vymazať (čl. 17 GDPR).",
-        "4. Žiadny predaj dát tretím stranám: ChangeIt4Me nikdy nepredáva kontaktné údaje maklérom ani reklamným sieťam.",
+        "4. Žiadny predaj dát tretím stranám: Bartern nikdy nepredáva kontaktné údaje maklérom ani reklamným sieťam.",
         "5. Európsky štandard GDPR: Plná transparentnosť a ochrana súkromia."
       ],
       sl: [
         "1. Minimalno zbiranje podatkov: Hranimo le vaše ime, kontaktni e-poštni naslov/telefon, izbrani jezik/valuto in objavljene oglase.",
         "2. Nadzor nad kontakti: Vaša telefonska številka in e-pošta se delita samo s partnerji, s katerimi izmenjate predlog menjave.",
         "3. Popoln nadzor v nadzorni plošči: Svoj profil, oglase in račun lahko kadar koli izvozite (člen 20 GDPR) ali izbrišete (člen 17 GDPR).",
-        "4. Brez prodaje podatkov tretjim osebam: ChangeIt4Me nikoli ne prodaja podatkov posrednikom ali oglaševalskim mrežam.",
+        "4. Brez prodaje podatkov tretjim osebam: Bartern nikoli ne prodaja podatkov posrednikom ali oglaševalskim mrežam.",
         "5. Evropska skladnost z GDPR: Popolna preglednost in varnost podatkov."
       ],
       hr: [
         "1. Minimalno prikupljanje podataka: Pohranjujemo samo vaše ime, kontakt e-mail/telefon, željeni jezik/valutu i objavljene oglase.",
         "2. Kontrola kontakata: Vaš telefon i e-mail dijele se samo s partnerima kojima pošaljete ili prihvatite prijedlog zamjene.",
         "3. Potpuna kontrola u nadzornoj ploči: Svoje oglase, podatke i račun možete u svakom trenutku izvesti (čl. 20 GDPR) ili izbrisati (čl. 17 GDPR).",
-        "4. Bez prodaje podataka trećim stranama: ChangeIt4Me nikada ne prodaje podatke posrednicima ili oglašivačima.",
+        "4. Bez prodaje podataka trećim stranama: Bartern nikada ne prodaje podatke posrednicima ili oglašivačima.",
         "5. Europski GDPR standard: Maksimalna zaštita privatnosti članova."
       ],
       pl: [
         "1. Minimalny zakres danych: Przechowujemy wyłącznie Twoje imię, e-mail/telefon kontaktowy, wybrany język/walutę oraz opublikowane ogłoszenia.",
         "2. Kontrola danych kontaktowych: Twój telefon i e-mail są udostępniane wyłącznie partnerom, którym wysyłasz lub akceptujesz propozycję wymiany.",
         "3. Pełne zarządzanie z Panelu: W każdej chwili możesz wyeksportować swoje dane (art. 20 RODO) lub trwale usunąć konto (art. 17 RODO).",
-        "4. Zero sprzedaży danych: ChangeIt4Me nigdy nie sprzedaje danych użytkowników pośrednikom ani sieciom reklamowym.",
+        "4. Zero sprzedaży danych: Bartern nigdy nie sprzedaje danych użytkowników pośrednikom ani sieciom reklamowym.",
         "5. Zgodność z europejskim RODO (GDPR): Pełna przejrzystość i bezpieczeństwo danych."
       ]
     }
@@ -2165,73 +2165,73 @@ window.GUIDES_DATA = {
     },
     items: {
       en: [
-        "1. Strictly Functional Storage: ChangeIt4Me uses browser localStorage exclusively to keep your session, language, currency, and draft wizard steps active.",
+        "1. Strictly Functional Storage: Bartern uses browser localStorage exclusively to keep your session, language, currency, and draft wizard steps active.",
         "2. Saved Favorites & Proposals: Your hearted offers (ci4m_favs), swap proposals (ci4m_proposals), and custom listings stay saved across page refreshes.",
         "3. Automatic European Geo-IP Language Routing: We detect your country IP once to set your default language and currency, which you can override anytime.",
         "4. Zero Tracking Cookies: We do not use invasive cross-site advertising cookies or third-party behavioral trackers."
       ],
       ro: [
-        "1. Stocare Strict Funcțională: ChangeIt4Me folosește stocarea locală a browserului (localStorage) exclusiv pentru a păstra contul activ, limba, moneda și ciorna din Wizard.",
+        "1. Stocare Strict Funcțională: Bartern folosește stocarea locală a browserului (localStorage) exclusiv pentru a păstra contul activ, limba, moneda și ciorna din Wizard.",
         "2. Favorite, Anunțuri și Propuneri Salvate: Ofertele salvate la favorite, propunerile de schimb și anunțurile tale rămân salvate chiar și după reîncărcarea paginii.",
         "3. Detectare Automată Limbă & Monedă: Adaptăm automat limba și moneda după țara europeană, dar alegerea ta manuală are întotdeauna prioritate.",
         "4. Zero Cookie-uri de Urmărire Publicitară: Nu folosim trackere invazive sau cookie-uri publicitare terțe."
       ],
       de: [
-        "1. Rein funktionale Speicherung: ChangeIt4Me nutzt den lokalen Browser-Speicher ausschließlich für Ihre Sitzung, Sprache, Währung und Entwürfe im Assistenten.",
+        "1. Rein funktionale Speicherung: Bartern nutzt den lokalen Browser-Speicher ausschließlich für Ihre Sitzung, Sprache, Währung und Entwürfe im Assistenten.",
         "2. Gespeicherte Favoriten & Vorschläge: Ihre Favoriten, Tauschvorschläge und eigenen Inserate bleiben beim Neuladen der Seite erhalten.",
         "3. Automatische EU-Spracherkennung: Sprache und Währung passen sich Ihrem Land an und können jederzeit manuell geändert werden.",
         "4. Keine Werbe-Tracker: Wir verwenden keine invasiven Drittanbieter-Tracking-Cookies."
       ],
       fr: [
-        "1. Stockage Strictement Fonctionnel : ChangeIt4Me utilise le stockage local du navigateur uniquement pour votre session, votre langue, votre devise et vos brouillons.",
+        "1. Stockage Strictement Fonctionnel : Bartern utilise le stockage local du navigateur uniquement pour votre session, votre langue, votre devise et vos brouillons.",
         "2. Favoris & Propositions Sauvegardés : Vos favoris, propositions d'échange et annonces restent enregistrés après actualisation.",
         "3. Détection Automatique Langue & Devise : Adaptation automatique selon votre pays européen, modifiable manuellement à tout moment.",
         "4. Aucun Cookie Publicitaire : Nous n'utilisons aucun traceur publicitaire tiers."
       ],
       it: [
-        "1. Archiviazione Strettamente Funzionale: ChangeIt4Me utilizza il localStorage del browser solo per mantenere attiva la sessione, la lingua, la valuta e le bozze del Wizard.",
+        "1. Archiviazione Strettamente Funzionale: Bartern utilizza il localStorage del browser solo per mantenere attiva la sessione, la lingua, la valuta e le bozze del Wizard.",
         "2. Preferiti e Proposte Salvate: I tuoi preferiti, le proposte di scambio e i tuoi annunci restano salvati anche ricaricando la pagina.",
         "3. Rilevamento Automatico Lingua e Valuta: Adattiamo lingua e valuta al tuo Paese europeo, sempre modificabili manualmente.",
         "4. Zero Cookie di Profilazione: Non utilizziamo tracker pubblicitari di terze parti."
       ],
       es: [
-        "1. Almacenamiento Estrictamente Funcional: ChangeIt4Me utiliza el almacenamiento local del navegador solo para mantener tu sesión, idioma, moneda y borradores.",
+        "1. Almacenamiento Estrictamente Funcional: Bartern utiliza el almacenamiento local del navegador solo para mantener tu sesión, idioma, moneda y borradores.",
         "2. Favoritos y Propuestas Guardadas: Tus favoritos, propuestas de intercambio y anuncios publicados se conservan al recargar la página.",
         "3. Detección Automática de Idioma y Moneda: Adaptamos el idioma y la moneda a tu país europeo, pudiendo cambiarlos manualmente siempre.",
         "4. Cero Cookies Publicitarias: No utilizamos rastreadores invasivos de terceros."
       ],
       ru: [
-        "1. Строго функциональное хранение: ChangeIt4Me использует локальное хранилище браузера только для сохранения вашей сессии, языка, валюты и черновиков.",
+        "1. Строго функциональное хранение: Bartern использует локальное хранилище браузера только для сохранения вашей сессии, языка, валюты и черновиков.",
         "2. Сохранение избранного и предложений: Ваши избранные объявления, предложения обмена и созданные анкеты сохраняются при обновлении страницы.",
         "3. Автоопределение языка и валюты: Мы подбираем язык и валюту по вашей стране с возможностью ручного переключения в любой момент.",
         "4. Никаких рекламных трекеров: Мы не используем сторонние рекламные cookie для отслеживания."
       ],
       cs: [
-        "1. Výhradně funkční úložiště: ChangeIt4Me využívá localStorage prohlížeče pouze pro udržení relace, jazyka, měny a rozpracovaného inzerátu.",
+        "1. Výhradně funkční úložiště: Bartern využívá localStorage prohlížeče pouze pro udržení relace, jazyka, měny a rozpracovaného inzerátu.",
         "2. Uložené oblíbené a návrhy: Vaše oblíbené inzeráty, návrhy výměn a vlastní nabídky zůstávají uloženy i po obnovení stránky.",
         "3. Automatická detekce jazyka a měny: Jazyk a měnu přizpůsobíme vaší evropské zemi s možností kdykoli je ručně změnit.",
         "4. Žádné reklamní sledovací cookies: Nepoužíváme invazivní reklamní trackery třetích stran."
       ],
       sk: [
-        "1. Výhradne funkčné úložisko: ChangeIt4Me využíva localStorage prehliadača iba na udržanie relácie, jazyka, meny a rozpracovaného inzerátu.",
+        "1. Výhradne funkčné úložisko: Bartern využíva localStorage prehliadača iba na udržanie relácie, jazyka, meny a rozpracovaného inzerátu.",
         "2. Uložené obľúbené a návrhy: Vaše obľúbené inzeráty, návrhy výmen a vlastné ponuky zostávajú uložené aj po obnovení stránky.",
         "3. Automatická detekcia jazyka a meny: Jazyk a menu prispôsobíme vašej európskej krajine s možnosťou kedykoľvek ich ručne zmeniť.",
         "4. Žiadne reklamné sledovacie cookies: Nepoužívame invazívne reklamné trackery tretích strán."
       ],
       sl: [
-        "1. Izključno funkcionalna shramba: ChangeIt4Me uporablja localStorage brskalnika samo za ohranjanje seje, jezika, valute in osnutkov.",
+        "1. Izključno funkcionalna shramba: Bartern uporablja localStorage brskalnika samo za ohranjanje seje, jezika, valute in osnutkov.",
         "2. Shranjeni priljubljeni in predlogi: Vaši priljubljeni oglasi in predlogi menjav ostanejo shranjeni ob osvežitvi strani.",
         "3. Samodejno zaznavanje jezika in valute: Jezik in valuto prilagodimo vaši državi, vedno pa ju lahko spremenite ročno.",
         "4. Brez oglaševalskih piškotkov: Ne uporabljamo vsiljivih sledilnikov tretjih oseb."
       ],
       hr: [
-        "1. Isključivo funkcionalna pohrana: ChangeIt4Me koristi localStorage preglednika samo za održavanje sesije, jezika, valute i nacrta oglasa.",
+        "1. Isključivo funkcionalna pohrana: Bartern koristi localStorage preglednika samo za održavanje sesije, jezika, valute i nacrta oglasa.",
         "2. Spremljeni favoriti i prijedlozi: Vaši spremljeni oglasi i prijedlozi zamjene ostaju sačuvani nakon osvježavanja stranice.",
         "3. Automatski odabir jezika i valute: Prilagođavamo jezik i valutu vašoj državi, uz mogućnost ručne promjene u bilo kojem trenutku.",
         "4. Bez oglašivačkih kolačića: Ne koristimo invazivne kolačiće za praćenje trećih strana."
       ],
       pl: [
-        "1. Wyłącznie pamięć funkcjonalna: ChangeIt4Me wykorzystuje localStorage przeglądarki wyłącznie do utrzymania sesji, języka, waluty i szkiców ogłoszeń.",
+        "1. Wyłącznie pamięć funkcjonalna: Bartern wykorzystuje localStorage przeglądarki wyłącznie do utrzymania sesji, języka, waluty i szkiców ogłoszeń.",
         "2. Zapisane ulubione i propozycje: Twoje ulubione oferty i propozycje zamiany pozostają zapisane po odświeżeniu strony.",
         "3. Automatyczny dobór języka i waluty: Dopasowujemy język i walutę do Twojego kraju z możliwością ręcznej zmiany w każdej chwili.",
         "4. Zero śledzących plików cookies: Nie stosujemy inwazyjnych trackerów reklamowych podmiotów trzecich."
