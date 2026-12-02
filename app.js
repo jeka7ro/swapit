@@ -4644,7 +4644,17 @@ async function completeGoogleTokenSignIn(accessToken, idToken = "") {
   showToast("! Google authentication failed. Please try again.");
   return false;
 }
+function syncSocialOAuthButtonsVisibility() {
+  const hasGoogleClient = Boolean(String(getAuthGatewaysConfig().googleClientId || "").trim());
+  document.querySelectorAll(".google-oauth-btn").forEach(btn => {
+    btn.style.display = hasGoogleClient ? "flex" : "none";
+  });
+  document.querySelectorAll(".apple-oauth-btn").forEach(btn => {
+    btn.style.display = "none";
+  });
+}
 function prepareGoogleOAuthClient() {
+  syncSocialOAuthButtonsVisibility();
   const clientId = String(getAuthGatewaysConfig().googleClientId || "").trim();
   if (!clientId || !window.google?.accounts?.oauth2) return null;
   if (cachedGoogleTokenClient && cachedGoogleClientId === clientId) return cachedGoogleTokenClient;
@@ -4707,13 +4717,13 @@ function handleGoogleAuth() {
   const clientId = String(getAuthGatewaysConfig().googleClientId || "").trim();
   if (!clientId) {
     const missingMap = {
-      ro: "! Conectarea cu Google necesită Google OAuth Client ID (GOOGLE_CLIENT_ID în Vercel sau /admin → Gateways). Folosește Email momentan.",
-      en: "! Google Sign-In requires a Google OAuth Client ID (set GOOGLE_CLIENT_ID in Vercel or Backoffice). Use Email sign-in meanwhile.",
-      de: "! Google-Anmeldung erfordert eine Google OAuth Client ID (GOOGLE_CLIENT_ID). Bitte E-Mail-Login nutzen.",
-      fr: "! La connexion Google nécessite un Google OAuth Client ID (GOOGLE_CLIENT_ID). Utilisez l'e-mail pour l'instant.",
-      it: "! L'accesso con Google richiede un Google OAuth Client ID (GOOGLE_CLIENT_ID). Usa l'accesso email per ora.",
-      es: "! El acceso con Google requiere un Google OAuth Client ID (GOOGLE_CLIENT_ID). Usa el acceso por correo.",
-      ru: "! Для входа через Google нужен Google OAuth Client ID (GOOGLE_CLIENT_ID в Vercel или Backoffice)."
+      ro: "Autentificarea cu Google este momentan indisponibilă. Folosește adresa de email și parola.",
+      en: "Google Sign-In is currently unavailable. Please sign in with your email and password.",
+      de: "Google-Anmeldung ist derzeit nicht verfügbar. Bitte E-Mail und Passwort verwenden.",
+      fr: "La connexion Google est momentanément indisponible. Utilisez votre e-mail.",
+      it: "L'accesso con Google non è momentaneamente disponibile. Usa email e password.",
+      es: "El acceso con Google no está disponible por ahora. Usa correo y contraseña.",
+      ru: "Вход через Google временно недоступен. Используйте email и пароль."
     };
     showToast(missingMap[currentLang] || missingMap.en);
     return;
@@ -10625,6 +10635,7 @@ function renderAdminModalContent() {
 document.addEventListener("DOMContentLoaded", () => {
   ensurePlatformAccountsAndTestRegistrations();
   initCloudSyncEngine();
+  syncSocialOAuthButtonsVisibility();
   checkGoogleOAuthReturnHash();
   prepareGoogleOAuthClient();
   checkStripeCheckoutReturnUrl();

@@ -1,3 +1,10 @@
+## [2026-12-02] — Ascundere Butoane Google/Apple Neconfigurate & Eliminare Mesaje Interne către Vizitatori (`?v=132`)
+- **Autor**: Agent Paperclip
+- **Descriere modificare**:
+  - Adăugată funcția `syncSocialOAuthButtonsVisibility()` în `app.js` și clasele `.google-oauth-btn` / `.apple-oauth-btn` cu `display:none` implicit în `index.html`, astfel încât vizitatorii să nu mai vadă butoane Google/Apple neconfigurate sau mesaje interne despre `GOOGLE_CLIENT_ID` pe telefon; butoanele Google devin vizibile automat în momentul în care un `Google OAuth Client ID` valid este configurat. Actualizat cache-buster `?v=132`.
+- **Fișiere atinse**: `index.html`, `app.js`, `.agents/CHANGELOG.md`
+- **Rezultat `audit-gatekeeper`**: `6/6 FAZE VERDE` + `7/7 E2E PASS` + `10/10 Viewports PASS (0 issues)`
+
 ## [2026-12-02] — Restaurare Completă `app.js` (10,972 Linii) după Trunchiere Buffer Editor (`?v=131`)
 - **Autor**: Agent Paperclip
 - **Descriere modificare**:
